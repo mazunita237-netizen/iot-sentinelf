@@ -3,9 +3,11 @@ import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
 import { SocketContext } from '../context/SocketContext';
 import { AppContext } from '../context/AppContext';
-import { ArrowLeft, Thermometer, Zap, Activity, Droplet, Download } from 'lucide-react';
+import { ArrowLeft, Thermometer, Zap, Activity, Droplet, Download, Loader2 } from 'lucide-react';
 import Chart from '../components/Chart';
 import TelemetryCard from '../components/TelemetryCard';
+import { API_URL } from '../config';
+import SEO from '../components/SEO';
 
 const TransformerDetail = () => {
   const { id } = useParams();
@@ -19,19 +21,28 @@ const TransformerDetail = () => {
     const fetchData = async () => {
       const token = localStorage.getItem('token');
       try {
-        const telemRes = await axios.get(`http://localhost:5000/api/telemetry/${id}?limit=50`, {
+        const telemRes = await axios.get(`${API_URL}/api/v1/telemetry/${id}?limit=50`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         setTelemetry(telemRes.data);
         if (telemRes.data.length > 0) {
           setCurrentData(telemRes.data[telemRes.data.length - 1]);
+        } else if (transformer?.currentTelemetry) {
+          setCurrentData(transformer.currentTelemetry);
+        } else {
+          // Absolute fallback so it doesn't spin forever
+          setCurrentData({ temperature: 0, voltage: 0, current: 0, oilLevel: 0 });
         }
       } catch (error) {
         console.error('Error fetching details', error);
+        // Fallback on error to prevent infinite loading
+        setCurrentData(transformer?.currentTelemetry || { temperature: 0, voltage: 0, current: 0, oilLevel: 0 });
       }
     };
-    fetchData();
-  }, [id]);
+    if (transformer) {
+      fetchData();
+    }
+  }, [id, transformer]);
 
   useEffect(() => {
     if (socket) {
@@ -50,21 +61,31 @@ const TransformerDetail = () => {
     }
   }, [socket, id]);
 
+  const [isExporting, setIsExporting] = useState(false);
+
   const handleExport = async () => {
     const token = localStorage.getItem('token');
     try {
-      const res = await axios.get(`http://localhost:5000/api/telemetry/export/${id}`, {
+      setIsExporting(true);
+      const endDate = new Date().toISOString();
+      const startDate = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(); // Last 24 hours
+
+      const res = await axios.get(`${API_URL}/api/reports/csv`, {
+        params: { startDate, endDate, transformerId: id },
         headers: { Authorization: `Bearer ${token}` },
         responseType: 'blob'
       });
       const url = window.URL.createObjectURL(new Blob([res.data]));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `telemetry-${id}.csv`);
+      link.setAttribute('download', `SCADA_Telemetry_${id}_${new Date().toISOString().split('T')[0]}.csv`);
       document.body.appendChild(link);
       link.click();
     } catch (error) {
       console.error('Error exporting data', error);
+      alert('Failed to generate CSV export. Please try again.');
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -79,13 +100,17 @@ const TransformerDetail = () => {
 
   return (
     <div className="space-y-6">
+      <SEO
+        title={`Unit ${id} Telemetry`}
+        description={`Real-time telemetry streams, voltage readings, temperature checks and oil levels for substation transformer Unit ${id}.`}
+      />
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-4">
           <Link to="/" className="p-2 bg-scada-panel hover:bg-scada-border rounded-lg text-scada-text-muted transition-colors">
             <ArrowLeft size={20} />
           </Link>
           <div>
-            <h2 className="text-3xl font-bold tracking-widest text-white flex items-center gap-3">
+            <h1 className="text-3xl font-bold tracking-widest text-white flex items-center gap-3">
               UNIT: {id}
               <span className={`text-sm px-3 py-1 rounded-full font-bold tracking-normal ${
                 transformer.status === 'online' ? 'bg-scada-green/20 text-scada-green border border-scada-green' :
@@ -94,15 +119,17 @@ const TransformerDetail = () => {
               }`}>
                 {transformer.status.toUpperCase()}
               </span>
-            </h2>
+            </h1>
             <p className="text-scada-text-muted mt-1 font-mono">LOCATION: {transformer.location.toUpperCase()} | HEALTH: {transformer.healthScore}%</p>
           </div>
         </div>
         <button 
           onClick={handleExport}
-          className="flex items-center gap-2 px-4 py-2 bg-scada-panel border border-scada-border hover:border-scada-green hover:text-scada-green rounded-lg transition-colors font-bold text-sm"
+          disabled={isExporting}
+          className="flex items-center gap-2 px-4 py-2 bg-scada-panel border border-scada-border hover:border-scada-green hover:text-scada-green rounded-lg transition-colors font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <Download size={16} /> EXPORT CSV
+          {isExporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+          {isExporting ? 'GENERATING...' : 'EXPORT CSV'}
         </button>
       </div>
 

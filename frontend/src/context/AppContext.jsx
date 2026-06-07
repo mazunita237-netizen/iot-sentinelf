@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import axios from 'axios';
 import { SocketContext } from './SocketContext';
 import { AuthContext } from './AuthContext';
+import { API_URL } from '../config';
 
 export const AppContext = createContext();
 
@@ -28,11 +29,29 @@ export const AppProvider = ({ children }) => {
         setIsLoading(true);
         const token = localStorage.getItem('token');
         const [transRes, alertsRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/transformers', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://localhost:5000/api/alerts?limit=50', { headers: { Authorization: `Bearer ${token}` } })
+          axios.get(`${API_URL}/api/v1/transformers`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/v1/alerts?limit=50`, { headers: { Authorization: `Bearer ${token}` } })
         ]);
         
-        setTransformers(transRes.data);
+        const activeAlerts = alertsRes.data.filter(a => !a.resolved);
+        
+        const normalizedTransformers = transRes.data.map(t => {
+          const tId = t.transformerCode || t.transformer_id;
+          const hasCritical = activeAlerts.some(a => a.transformer_id === tId && a.severity === 'critical');
+          const hasWarning = activeAlerts.some(a => a.transformer_id === tId && a.severity === 'warning');
+          
+          let initialStatus = t.status || 'online';
+          if (hasCritical) initialStatus = 'critical';
+          else if (hasWarning) initialStatus = 'warning';
+
+          return {
+            ...t,
+            transformer_id: tId,
+            status: initialStatus
+          };
+        });
+        
+        setTransformers(normalizedTransformers);
         setAlerts(alertsRes.data);
       } catch (error) {
         console.error('Failed to fetch initial application data:', error);
@@ -42,6 +61,9 @@ export const AppProvider = ({ children }) => {
     };
 
     fetchInitialData();
+
+    window.addEventListener('refresh_transformers', fetchInitialData);
+    return () => window.removeEventListener('refresh_transformers', fetchInitialData);
   }, [user]);
 
   // Socket Event Listeners
@@ -49,27 +71,54 @@ export const AppProvider = ({ children }) => {
     if (!socket) return;
 
     const handleTelemetry = (data) => {
+      console.log(`\n[4] FRONTEND RECEIVED: 'telemetry' event for ${data.transformer_id}`, data);
+
+      // Standardize values safely
+      const temperature = data.temperature || data.temp || 0;
+      const voltage = data.voltage || data.v || 0;
+      const current = data.current || data.c || 0;
+      const oilLevel = data.oilLevel || data.oil || 100;
+
       // Update global stats based on latest telemetry
       setGlobalStats({
-        temp: data.temperature,
-        voltage: data.voltage,
-        current: data.current,
-        oil: data.oilLevel
+        temp: temperature,
+        voltage: voltage,
+        current: current,
+        oil: oilLevel
       });
 
       // Update transformer in array
-      setTransformers(prev => prev.map(t => {
-        if (t.transformer_id === data.transformer_id) {
-          return {
-            ...t,
-            healthScore: data.healthScore,
-            status: data.alarms?.length > 0 ? 'warning' : 'online',
+      setTransformers(prev => {
+        let found = false;
+        const next = prev.map(t => {
+          if (t.transformer_id === data.transformer_id) {
+            found = true;
+            return {
+              ...t,
+              healthScore: data.healthScore,
+              status: data.status || (data.alarms?.length > 0 ? 'warning' : 'online'),
+              lastActive: new Date().toISOString(),
+              currentTelemetry: { temperature, voltage, current, oilLevel } 
+            };
+          }
+          return t;
+        });
+
+        // Auto-add new transformers that the backend just registered
+        if (!found) {
+          next.push({
+            transformer_id: data.transformer_id,
+            location: 'Auto Registered',
+            healthScore: data.healthScore || 100,
+            status: data.status || (data.alarms?.length > 0 ? 'warning' : 'online'),
             lastActive: new Date().toISOString(),
-            currentTelemetry: data // store latest telemetry locally if needed
-          };
+            currentTelemetry: { temperature, voltage, current, oilLevel }
+          });
         }
-        return t;
-      }));
+
+        console.log(`[5] UI UPDATED: Global stats and transformer list refreshed.`);
+        return next;
+      });
     };
 
     const handleNewAlerts = (newAlerts) => {

@@ -1,0 +1,7 @@
+node_modules
+npm-debug.log
+.env
+.DS_Store
+server-err.log
+server-out.log
+database/migrations/v1_backup.js

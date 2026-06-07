@@ -2,6 +2,7 @@ import React, { useContext } from 'react';
 import { AppContext } from '../context/AppContext';
 import { Link } from 'react-router-dom';
 import { Server, Activity, Power, PowerOff } from 'lucide-react';
+import SEO from '../components/SEO';
 
 const Transformers = () => {
   const { transformers, isLoading } = useContext(AppContext);
@@ -18,9 +19,13 @@ const Transformers = () => {
 
   return (
     <div className="space-y-6">
+      <SEO
+        title="Transformers Fleet"
+        description="Monitor substation locations, health scores, connection status, and last active records across the distributed transformer array."
+      />
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl font-bold tracking-widest text-white">TRANSFORMERS ARRAY</h2>
+          <h1 className="text-3xl font-bold tracking-widest text-white">TRANSFORMERS ARRAY</h1>
           <p className="text-scada-text-muted mt-1 font-mono">DISTRIBUTED GRID INFRASTRUCTURE</p>
         </div>
         <div className="flex gap-4">
@@ -37,12 +42,13 @@ const Transformers = () => {
         {transformers.map(t => (
           <Link to={`/transformers/${t.transformer_id}`} key={t._id}>
             <div className={`glass-card p-6 transition-all group ${
-              t.status === 'offline' ? 'opacity-60 grayscale hover:grayscale-0 hover:opacity-100 border-scada-red/50' : 'hover:shadow-[0_0_20px_rgba(16,185,129,0.2)] hover:border-scada-green/50'
+              t.status === 'offline' ? 'opacity-60 grayscale hover:grayscale-0 hover:opacity-100 border-scada-red/50' : 'hover:shadow-neon-green hover:border-scada-green/50'
             }`}>
               <div className="flex justify-between items-start mb-6">
                 <div>
-                  <h3 className="font-mono text-xl font-bold group-hover:text-scada-green transition-colors text-white">{t.transformer_id}</h3>
-                  <p className="text-xs text-scada-text-muted font-mono">{t.location.toUpperCase()}</p>
+                  <h3 className="font-mono text-xl font-bold group-hover:text-scada-green transition-colors text-white">{t.name || t.transformer_id}</h3>
+                  {t.name && <p className="text-xs text-scada-text-muted font-mono tracking-widest mb-1">{t.transformer_id}</p>}
+                  <p className="text-[10px] text-scada-text-muted/70 font-mono">{t.location.toUpperCase()}</p>
                 </div>
                 <div className={`px-2 py-1 rounded text-xs font-bold font-mono tracking-wider ${
                   t.status === 'online' ? 'bg-scada-green/20 text-scada-green border border-scada-green' : 

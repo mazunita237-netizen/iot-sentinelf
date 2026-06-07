@@ -1,6 +1,7 @@
 import React, { createContext, useEffect, useState, useContext } from 'react';
 import { io } from 'socket.io-client';
 import { AuthContext } from './AuthContext';
+import { API_URL } from '../config';
 
 export const SocketContext = createContext();
 
@@ -10,7 +11,8 @@ export const SocketProvider = ({ children }) => {
 
   useEffect(() => {
     if (user) {
-      const newSocket = io('http://localhost:5000');
+      const socketUrl = API_URL.startsWith('http') ? API_URL : window.location.origin;
+      const newSocket = io(socketUrl);
       setSocket(newSocket);
 
       return () => newSocket.close();

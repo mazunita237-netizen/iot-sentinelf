@@ -1,0 +1,9 @@
+◇ injected env (13) from .env // tip: ⌘ override existing { override: true }
+MongoDB connection failed: connect ECONNREFUSED ::1:27017, connect ECONNREFUSED 127.0.0.1:27017
+Falling back to in-memory MongoDB...
+Starting in-memory MongoDB...
+Downloading MongoDB "8.2.6": 0% (0mb / 545.1mb)[0G
+Downloading MongoDB "8.2.6": 0.4% (2.2mb / 545.1mb)[0G
+Downloading MongoDB "8.2.6": 0.6% (3.3mb / 545.1mb)[0G
+Downloading MongoDB "8.2.6": 0.8% (4.5mb / 545.1mb)[0G
+Downloading MongoDB "8.2.6": 1.1% (5.8mb / 545.1mb)[0G

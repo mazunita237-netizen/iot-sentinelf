@@ -12,7 +12,8 @@ router.post('/login', async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const user = await User.findOne({ email });
+    const formattedEmail = email ? email.trim().toLowerCase() : '';
+    const user = await User.findOne({ email: formattedEmail });
 
     if (user && (await bcrypt.compare(password, user.password))) {
       res.json({
@@ -25,7 +26,8 @@ router.post('/login', async (req, res) => {
       res.status(401).json({ message: 'Invalid email or password' });
     }
   } catch (error) {
-    res.status(500).json({ message: 'Server error' });
+    console.error('Login Error:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
   }
 });
 

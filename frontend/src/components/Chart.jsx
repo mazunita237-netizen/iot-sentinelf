@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -12,6 +12,7 @@ import {
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
 import { format } from 'date-fns';
+import { useTheme } from '../themes/theme-provider';
 
 ChartJS.register(
   CategoryScale,
@@ -25,17 +26,47 @@ ChartJS.register(
 );
 
 const Chart = ({ data, label, colorHex, unit }) => {
+  const { theme } = useTheme();
+  const [resolvedColors, setResolvedColors] = useState({
+    seriesColor: '#7c3aed',
+    gridColor: 'rgba(51, 65, 85, 0.5)',
+    textColor: '#64748b',
+    tooltipBg: '#1e293b',
+    tooltipBorder: '#334155'
+  });
+
+  useEffect(() => {
+    const style = getComputedStyle(document.documentElement);
+    
+    // Helper to resolve CSS variables to values
+    const resolveVar = (valueStr, fallback) => {
+      if (valueStr && valueStr.startsWith('var(')) {
+        const varName = valueStr.substring(4, valueStr.length - 1);
+        return style.getPropertyValue(varName).trim() || fallback;
+      }
+      return valueStr || fallback;
+    };
+
+    setResolvedColors({
+      seriesColor: resolveVar(colorHex, '#7c3aed'),
+      gridColor: resolveVar('var(--border)', 'rgba(51, 65, 85, 0.5)'),
+      textColor: resolveVar('var(--text-secondary)', '#64748b'),
+      tooltipBg: resolveVar('var(--bg-secondary)', '#1e293b'),
+      tooltipBorder: resolveVar('var(--border)', '#334155')
+    });
+  }, [theme, colorHex]);
+
   const chartData = {
     labels: data.map(d => format(new Date(d.timestamp), 'HH:mm:ss')),
     datasets: [
       {
         label: `${label} (${unit})`,
         data: data.map(d => d.value),
-        borderColor: colorHex,
-        backgroundColor: `${colorHex}33`, // 20% opacity
+        borderColor: resolvedColors.seriesColor,
+        backgroundColor: `${resolvedColors.seriesColor}22`, // 13% opacity
         fill: true,
         tension: 0.4,
-        pointRadius: 0,
+        pointRadius: data.length === 1 ? 4 : 0,
         pointHoverRadius: 6,
         borderWidth: 2,
       },
@@ -52,11 +83,13 @@ const Chart = ({ data, label, colorHex, unit }) => {
       tooltip: {
         mode: 'index',
         intersect: false,
-        backgroundColor: '#1e293b',
-        titleColor: '#94a3b8',
-        bodyColor: '#f8fafc',
-        borderColor: '#334155',
+        backgroundColor: resolvedColors.tooltipBg,
+        titleColor: resolvedColors.textColor,
+        bodyColor: resolvedColors.textColor,
+        borderColor: resolvedColors.tooltipBorder,
         borderWidth: 1,
+        titleFont: { family: 'JetBrains Mono', size: 11 },
+        bodyFont: { family: 'JetBrains Mono', size: 11 },
       },
     },
     scales: {
@@ -66,17 +99,19 @@ const Chart = ({ data, label, colorHex, unit }) => {
           drawBorder: false,
         },
         ticks: {
-          color: '#64748b',
+          color: resolvedColors.textColor,
+          font: { family: 'JetBrains Mono', size: 10 },
           maxTicksLimit: 8,
         },
       },
       y: {
         grid: {
-          color: '#334155',
+          color: resolvedColors.gridColor,
           borderDash: [5, 5],
         },
         ticks: {
-          color: '#64748b',
+          color: resolvedColors.textColor,
+          font: { family: 'JetBrains Mono', size: 10 },
         },
       },
     },

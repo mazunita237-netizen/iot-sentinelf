@@ -1,77 +1,102 @@
-import React, { useContext } from 'react';
+import React, { useState, useContext } from 'react';
+import { motion } from 'framer-motion';
 import { AppContext } from '../context/AppContext';
-import { Activity, Server, Zap, Droplet, Thermometer, AlertTriangle } from 'lucide-react';
-import TelemetryCard from '../components/TelemetryCard';
+import { Activity, Download, Loader2, Calendar } from 'lucide-react';
+import SEO from '../components/SEO';
+import LiveKpiDeck from '../components/analytics/LiveKpiDeck';
+import HistoricalCharts from '../components/analytics/HistoricalCharts';
+import ComputedIntelligencePanel from '../components/analytics/ComputedIntelligencePanel';
+import AlertCorrelationTimeline from '../components/analytics/AlertCorrelationTimeline';
+import ExportDropdown from '../components/analytics/ExportDropdown';
+import ReportHistoryModal from '../components/analytics/ReportHistoryModal';
+import DBCapacityWidget from '../components/dashboard/DBCapacityWidget';
 
 const Analytics = () => {
-  const { transformers, alerts, globalStats, isLoading } = useContext(AppContext);
+  const { transformers, isLoading: contextLoading } = useContext(AppContext);
+  const [timeRangeHours, setTimeRangeHours] = useState(24);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
-  if (isLoading) {
-    return <div className="text-white text-center py-20 animate-pulse font-mono flex flex-col items-center gap-4">
-      <div className="w-12 h-12 border-4 border-scada-green border-t-transparent rounded-full animate-spin"></div>
-      COMPILING ANALYTICS...
-    </div>;
+  if (contextLoading) {
+    return (
+      <div className="h-full flex flex-col items-center justify-center gap-4 py-20">
+        <Loader2 size={48} className="text-brand-purple animate-spin" />
+        <p className="font-mono text-brand-purple animate-pulse">CONNECTING TO SCADA TELEMETRY...</p>
+      </div>
+    );
   }
 
-  const totalTransformers = transformers.length;
-  const onlineTransformers = transformers.filter(t => t.status !== 'offline').length;
-  const uptime = totalTransformers === 0 ? 0 : Math.round((onlineTransformers / totalTransformers) * 100);
-  
-  const avgHealth = totalTransformers === 0 ? 0 : Math.round(transformers.reduce((acc, t) => acc + (t.healthScore || 100), 0) / totalTransformers);
-  const criticalAlerts = alerts.filter(a => a.severity === 'critical').length;
-
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6 pb-20">
+      <SEO title="SCADA Analytics" description="Enterprise Smart Grid Analytics and Reporting" />
+      
+      {/* Header */}
+      <div className="glass-panel p-5 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between border-brand-purple/20 relative z-50">
         <div>
-          <h2 className="text-3xl font-bold tracking-widest text-white">SYSTEM ANALYTICS</h2>
-          <p className="text-scada-text-muted mt-1 font-mono">GLOBAL PERFORMANCE METRICS</p>
+          <h1 className="text-3xl font-display font-bold flex items-center gap-3">
+            <Activity className="text-brand-purple" /> SCADA Analytics Center
+          </h1>
+          <p className="font-mono text-xs text-brand-text-muted uppercase mt-1 tracking-widest">
+            IIoT Live Diagnostics & Grid Intelligence
+          </p>
+        </div>
+        <div className="mt-4 md:mt-0 flex flex-wrap gap-3">
+          <div className="glass-input flex items-center gap-2 px-3 py-1 rounded-xl">
+            <Calendar size={14} className="text-brand-text-muted" />
+            <select 
+              className="bg-transparent text-sm font-semibold text-brand-text outline-none cursor-pointer"
+              value={timeRangeHours}
+              onChange={(e) => setTimeRangeHours(Number(e.target.value))}
+            >
+              <option value={1} className="bg-[#0b1020]">Last 1 Hour</option>
+              <option value={24} className="bg-[#0b1020]">Last 24 Hours</option>
+              <option value={168} className="bg-[#0b1020]">Last 7 Days</option>
+              <option value={720} className="bg-[#0b1020]">Last 30 Days</option>
+            </select>
+          </div>
+          
+          <button 
+            onClick={() => setIsHistoryOpen(true)}
+            className="flex items-center justify-center p-2 rounded-xl border border-brand-border/60 bg-brand-bg hover:bg-brand-purple/20 text-brand-text-muted hover:text-white transition-all"
+            title="View Report History"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-archive"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
+          </button>
+          
+          <ExportDropdown timeRangeHours={timeRangeHours} />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="glass-card p-6 border-l-4 border-l-scada-green">
-          <div className="flex items-center gap-3 mb-2 text-scada-text-muted font-mono tracking-wider text-sm">
-            <Activity size={18} className="text-scada-green" /> SYSTEM HEALTH
-          </div>
-          <div className="text-3xl font-bold text-white font-mono">{avgHealth}%</div>
-        </div>
-        
-        <div className="glass-card p-6 border-l-4 border-l-blue-400">
-          <div className="flex items-center gap-3 mb-2 text-scada-text-muted font-mono tracking-wider text-sm">
-            <Server size={18} className="text-blue-400" /> FLEET UPTIME
-          </div>
-          <div className="text-3xl font-bold text-white font-mono">{uptime}%</div>
-        </div>
-
-        <div className="glass-card p-6 border-l-4 border-l-scada-yellow">
-          <div className="flex items-center gap-3 mb-2 text-scada-text-muted font-mono tracking-wider text-sm">
-            <AlertTriangle size={18} className="text-scada-yellow" /> TOTAL ALERTS
-          </div>
-          <div className="text-3xl font-bold text-white font-mono">{alerts.length}</div>
-        </div>
-
-        <div className="glass-card p-6 border-l-4 border-l-scada-red">
-          <div className="flex items-center gap-3 mb-2 text-scada-text-muted font-mono tracking-wider text-sm">
-            <AlertTriangle size={18} className="text-scada-red" /> CRITICAL ANOMALIES
-          </div>
-          <div className="text-3xl font-bold text-scada-red font-mono">{criticalAlerts}</div>
-        </div>
+      {/* Database Capacity & Scaling Safety Gate */}
+      <div className="mt-6">
+        <DBCapacityWidget />
       </div>
 
-      <div className="glass-card p-6">
-        <h3 className="font-bold tracking-wider mb-6 flex items-center gap-2 text-white">
-          <Activity size={20} className="text-scada-green" />
-          GLOBAL REALTIME AVERAGES
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <TelemetryCard title="Avg Temperature" value={globalStats.temp || '--'} unit="°C" icon={Thermometer} color="red" />
-          <TelemetryCard title="Grid Voltage" value={globalStats.voltage || '--'} unit="kV" icon={Zap} color="yellow" />
-          <TelemetryCard title="Total Current" value={globalStats.current || '--'} unit="A" icon={Activity} color="blue" />
-          <TelemetryCard title="Avg Oil Level" value={globalStats.oil || '--'} unit="%" icon={Droplet} color="green" />
-        </div>
+      {/* 1. Live KPI Deck (1-second updates) */}
+      <div className="mt-6">
+        <h2 className="text-brand-text-muted font-mono text-xs uppercase tracking-widest mb-3">Live Telemetry (Real-Time)</h2>
+        <LiveKpiDeck />
       </div>
-    </div>
+
+      {/* 2. Computed Intelligence Layer */}
+      <div className="mt-8">
+        <h2 className="text-brand-text-muted font-mono text-xs uppercase tracking-widest mb-3">Derived Grid Intelligence</h2>
+        <ComputedIntelligencePanel />
+      </div>
+
+      {/* 3. Historical Charts (Aggregated) */}
+      <div className="mt-8">
+        <h2 className="text-brand-text-muted font-mono text-xs uppercase tracking-widest mb-3">Historical Analysis</h2>
+        <HistoricalCharts timeRangeHours={timeRangeHours} />
+      </div>
+
+      {/* 4. Alert Correlation Engine */}
+      <div className="mt-8">
+        <h2 className="text-brand-text-muted font-mono text-xs uppercase tracking-widest mb-3">System Anomalies</h2>
+        <AlertCorrelationTimeline />
+      </div>
+      
+      <ReportHistoryModal isOpen={isHistoryOpen} onClose={() => setIsHistoryOpen(false)} />
+    </motion.div>
   );
 };
 

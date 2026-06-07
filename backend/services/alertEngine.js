@@ -1,11 +1,17 @@
 const Alert = require('../models/Alert');
 const Transformer = require('../models/Transformer');
+const { processAlertNotification } = require('./notificationService');
+
+let alertIo = null;
+
+const setAlertIo = (io) => {
+  alertIo = io;
+};
 
 const checkThresholds = async (data) => {
   const alerts = [];
   const { transformer_id, temperature, current, oilLevel, voltage } = data;
 
-  // Temperature > 90
   if (temperature > 90) {
     alerts.push({
       transformer_id,
@@ -22,7 +28,6 @@ const checkThresholds = async (data) => {
     });
   }
 
-  // Current > 8
   if (current > 8) {
     alerts.push({
       transformer_id,
@@ -32,7 +37,6 @@ const checkThresholds = async (data) => {
     });
   }
 
-  // Oil Level < 30
   if (oilLevel < 30) {
     alerts.push({
       transformer_id,
@@ -42,7 +46,6 @@ const checkThresholds = async (data) => {
     });
   }
 
-  // Voltage < 11
   if (voltage < 11) {
     alerts.push({
       transformer_id,
@@ -54,6 +57,9 @@ const checkThresholds = async (data) => {
 
   if (alerts.length > 0) {
     await Alert.insertMany(alerts);
+    for (const alert of alerts) {
+      await processAlertNotification(alert, alertIo);
+    }
   }
 
   return alerts;
@@ -78,4 +84,4 @@ const calculateHealthScore = (data) => {
   return Math.max(0, score);
 };
 
-module.exports = { checkThresholds, calculateHealthScore };
+module.exports = { checkThresholds, calculateHealthScore, setAlertIo };

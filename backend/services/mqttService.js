@@ -4,6 +4,7 @@ const Telemetry = require('../models/Telemetry');
 const { checkThresholds, calculateHealthScore } = require('./alertEngine');
 
 let mqttClient = null;
+const recentMqttMessages = [];
 
 const initMqtt = (io) => {
   const brokerUrl = process.env.MQTT_BROKER_URL;
@@ -45,6 +46,16 @@ const initMqtt = (io) => {
       if (!payload.transformer_id || payload.temperature === undefined) {
         console.warn('Invalid payload format received:', payload);
         return;
+      }
+
+      // Log in-memory circular buffer
+      recentMqttMessages.push({
+        topic,
+        payload,
+        timestamp: new Date()
+      });
+      if (recentMqttMessages.length > 20) {
+        recentMqttMessages.shift();
       }
 
       // 1. Calculate Health Score
@@ -97,4 +108,6 @@ const initMqtt = (io) => {
   });
 };
 
-module.exports = { initMqtt };
+const getRecentMqttMessages = () => recentMqttMessages;
+
+module.exports = { initMqtt, getRecentMqttMessages };

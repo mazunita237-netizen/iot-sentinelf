@@ -3,6 +3,7 @@ import { AppContext } from '../context/AppContext';
 import { format } from 'date-fns';
 import { AlertTriangle, AlertCircle, Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import SEO from '../components/SEO';
 
 const Alerts = () => {
   const { alerts, isLoading } = useContext(AppContext);
@@ -24,9 +25,13 @@ const Alerts = () => {
 
   return (
     <div className="space-y-6">
+      <SEO
+        title="Alert History"
+        description="Review past and present transformer anomalies, alerts logs, grid fault events, and critical severity occurrences."
+      />
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl font-bold tracking-widest text-white">ALERT HISTORY</h2>
+          <h1 className="text-3xl font-bold tracking-widest text-white">ALERT HISTORY</h1>
           <p className="text-scada-text-muted mt-1 font-mono">SYSTEM ANOMALY LOG</p>
         </div>
         <div className="px-4 py-2 bg-scada-panel border border-scada-border rounded-lg text-white font-mono font-bold">

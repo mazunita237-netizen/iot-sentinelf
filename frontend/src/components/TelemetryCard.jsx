@@ -7,7 +7,7 @@ const TelemetryCard = ({ title, value, unit, icon: Icon, color, status }) => {
     green: { text: 'text-scada-green', bg: 'bg-scada-green/10', border: 'border-scada-green/30', shadow: 'shadow-neon-green' },
     yellow: { text: 'text-scada-yellow', bg: 'bg-scada-yellow/10', border: 'border-scada-yellow/30', shadow: 'shadow-neon-yellow' },
     red: { text: 'text-scada-red', bg: 'bg-scada-red/10', border: 'border-scada-red/30', shadow: 'shadow-neon-red' },
-    blue: { text: 'text-blue-400', bg: 'bg-blue-400/10', border: 'border-blue-400/30', shadow: 'shadow-[0_0_10px_#60a5fa]' },
+    blue: { text: 'text-brand-blue', bg: 'bg-brand-blue/10', border: 'border-brand-blue/30', shadow: 'shadow-neon-blue' },
   };
 
   const theme = colorMap[color] || colorMap.green;

@@ -1,109 +1,387 @@
-import React, { useContext } from 'react';
+import { useContext, useMemo, useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { AppContext } from '../context/AppContext';
-import TelemetryCard from '../components/TelemetryCard';
-import AlarmPanel from '../components/AlarmPanel';
-import { Thermometer, Zap, Activity, Droplet, Server } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Thermometer, Zap, Activity, Droplet, Shield, Cpu, TrendingUp, Plus, Bell, BellOff } from 'lucide-react';
+import TelemetrySummaryCard from '../components/TelemetrySummaryCard';
+import ChartsSection from '../components/ChartsSection';
+import TransformerStatusTable from '../components/TransformerStatusTable';
+import AddTransformerModal from '../components/AddTransformerModal';
+import TelemetryDebugPanel from '../components/TelemetryDebugPanel';
+import SEO from '../components/SEO';
+import { gsap } from 'gsap';
 
 const Dashboard = () => {
   const { transformers, alerts, globalStats, isLoading, systemStatus } = useContext(AppContext);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [isAlarmTriggered, setIsAlarmTriggered] = useState(false);
+  const audioCtxRef = useRef(null);
+  const oscillatorRef = useRef(null);
+  const gainNodeRef = useRef(null);
 
-  if (isLoading) {
-    return <div className="text-white text-center py-20 animate-pulse font-mono flex flex-col items-center gap-4">
-      <div className="w-12 h-12 border-4 border-scada-green border-t-transparent rounded-full animate-spin"></div>
-      INITIALIZING DASHBOARD STREAM...
-    </div>;
-  }
+  const activeUnits = transformers?.filter(t => t.status !== 'offline').length || 0;
+  const activeAlerts = alerts?.filter(a => !a.resolved).length || 0;
+  const faultyTransformers = transformers?.filter(t => ['fault', 'critical', 'warning'].includes(t.status?.toLowerCase())) || [];
+
+  const sparklineData = useMemo(() => {
+    const points = 20;
+    const data = [];
+    for (let i = 0; i < points; i++) {
+      data.push(Math.floor(Math.random() * 40) + 60);
+    }
+    return data;
+  }, []);
+
+  const heroTitleRef = useRef(null);
+  const heroDescRef = useRef(null);
+  const heroGlowRef = useRef(null);
+
+  // Audio Alarm Logic
+  useEffect(() => {
+    if (faultyTransformers.length > 0) {
+      setIsAlarmTriggered(true);
+    }
+  }, [faultyTransformers.length]);
+
+  useEffect(() => {
+    // Check localStorage for mute expiry
+    const muteExpiry = localStorage.getItem('alarmMuteUntil');
+    if (muteExpiry && parseInt(muteExpiry) > Date.now()) {
+      setIsMuted(true);
+    } else if (muteExpiry) {
+      localStorage.removeItem('alarmMuteUntil');
+      setIsMuted(false);
+    }
+
+    // Initialize Web Audio API Synthesizer (High Continuous Beep)
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+
+    if (!audioCtxRef.current) {
+      audioCtxRef.current = new AudioContext();
+      
+      gainNodeRef.current = audioCtxRef.current.createGain();
+      gainNodeRef.current.gain.value = 0; // Muted by default
+      gainNodeRef.current.connect(audioCtxRef.current.destination);
+
+      oscillatorRef.current = audioCtxRef.current.createOscillator();
+      oscillatorRef.current.type = 'square'; // Harsh, high-pitched
+      oscillatorRef.current.frequency.value = 1200; // 1200 Hz
+      
+      oscillatorRef.current.connect(gainNodeRef.current);
+      oscillatorRef.current.start();
+    }
+
+    // Invisible global unlocker (bypasses autoplay policies silently on any click)
+    const unlockAudio = () => {
+      if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
+        audioCtxRef.current.resume();
+      }
+    };
+    window.addEventListener('click', unlockAudio, { once: true });
+    window.addEventListener('keydown', unlockAudio, { once: true });
+
+    return () => {
+      window.removeEventListener('click', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
+  }, []);
+
+  useEffect(() => {
+    let beepInterval;
+    if (isAlarmTriggered && !isMuted) {
+      // Ensure audio context is running
+      if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
+        audioCtxRef.current.resume();
+      }
+      
+      // Continuous fast beeping pattern
+      beepInterval = setInterval(() => {
+        if (gainNodeRef.current && audioCtxRef.current) {
+          const now = audioCtxRef.current.currentTime;
+          // Beep on for 100ms, then silence
+          gainNodeRef.current.gain.setValueAtTime(0.3, now); // 30% volume
+          gainNodeRef.current.gain.setValueAtTime(0, now + 0.1);
+        }
+      }, 200); // 5 beeps per second
+    } else {
+      if (gainNodeRef.current && audioCtxRef.current) {
+        gainNodeRef.current.gain.setValueAtTime(0, audioCtxRef.current.currentTime);
+      }
+    }
+
+    return () => clearInterval(beepInterval);
+  }, [isAlarmTriggered, isMuted]);
+
+  useEffect(() => {
+    return () => {
+      // Cleanup on unmount
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close();
+        audioCtxRef.current = null;
+      }
+    };
+  }, []);
+
+  const toggleMute = () => {
+    if (isAlarmTriggered && !isMuted) {
+      // Silence the triggered alarm manually
+      setIsMuted(true);
+      // Mute for 24 hours if situation not handled
+      localStorage.setItem('alarmMuteUntil', (Date.now() + 24 * 60 * 60 * 1000).toString());
+      // Reset trigger so it can re-trigger if it goes normal then faulty again
+      setIsAlarmTriggered(false);
+    } else if (isMuted) {
+      setIsMuted(false);
+      localStorage.removeItem('alarmMuteUntil');
+    } else {
+      // Arming / Test Alarm
+      setIsMuted(true);
+      localStorage.setItem('alarmMuteUntil', (Date.now() + 24 * 60 * 60 * 1000).toString());
+    }
+  };
+
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const titleEl = heroTitleRef.current;
+    const descEl = heroDescRef.current;
+    const glowEl = heroGlowRef.current;
+
+    if (prefersReducedMotion) {
+      gsap.set([titleEl, descEl, glowEl], {
+        opacity: 1,
+        y: 0,
+      });
+      return;
+    }
+
+    const tl = gsap.timeline({ defaults: { ease: 'power2.out' } });
+
+    tl.fromTo(titleEl,
+      { opacity: 0, y: 18 },
+      { opacity: 1, y: 0, duration: 0.4 }
+    );
+
+    tl.fromTo(descEl,
+      { opacity: 0, y: 10 },
+      { opacity: 1, y: 0, duration: 0.4 },
+      '-=0.2'
+    );
+
+    // Subtle moving energy wave on text position
+    gsap.fromTo(titleEl,
+      { backgroundPositionX: '0%' },
+      {
+        backgroundPositionX: '-200%',
+        ease: 'sine.inOut',
+        duration: 7,
+        repeat: -1,
+      }
+    );
+
+    // Gentle breathing effect on paragraph
+    gsap.to(descEl, {
+      y: -2,
+      duration: 8,
+      yoyo: true,
+      repeat: -1,
+      ease: 'sine.inOut',
+    });
+
+    // Slow drifting background glow behind hero
+    if (glowEl) {
+      gsap.fromTo(glowEl,
+        { x: '-8%', y: '-8%', scale: 0.9, opacity: 0.01 },
+        {
+          x: '8%',
+          y: '8%',
+          scale: 1.1,
+          opacity: 0.04,
+          duration: 12,
+          yoyo: true,
+          repeat: -1,
+          ease: 'sine.inOut',
+        }
+      );
+    }
+
+    return () => {
+      gsap.killTweensOf([titleEl, descEl, glowEl]);
+    };
+  }, []);
+
+
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-3xl font-bold tracking-widest text-white">SYSTEM OVERVIEW</h2>
-          <p className="text-scada-text-muted mt-1 font-mono">LIVE TELEMETRY FEED</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className={`w-3 h-3 rounded-full ${systemStatus?.mqttConnected ? 'bg-scada-green animate-pulse shadow-neon-green' : 'bg-scada-red animate-pulse shadow-neon-red'}`}></div>
-          <span className={`text-sm font-bold tracking-wider ${systemStatus?.mqttConnected ? 'text-scada-green' : 'text-scada-red'}`}>
-            {systemStatus?.mqttConnected ? 'SYSTEM ONLINE' : 'OFFLINE'}
-          </span>
-        </div>
+    <div className="space-y-6 animate-fade-in">
+      <SEO
+        title="Dashboard"
+        description="Grid operations command center. Real-time telemetry streams, system statuses, and predictive AI insights."
+      />
+
+
+
+      <div className="flex justify-start">
+        <motion.button
+          whileHover={{ scale: 1.02, boxShadow: '0 0 15px rgba(124,58,237,0.4)' }}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => setIsAddModalOpen(true)}
+          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand-purple to-indigo-600 text-white font-semibold text-sm transition-all shadow-[0_0_10px_rgba(124,58,237,0.2)]"
+        >
+          <Plus size={16} />
+          <span>Add Transformer</span>
+        </motion.button>
       </div>
 
-      {/* Global Telemetry Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <TelemetryCard 
-          title="Avg Temperature" 
-          value={globalStats.temp || '--'} 
-          unit="°C" 
-          icon={Thermometer} 
-          color="red" 
-        />
-        <TelemetryCard 
-          title="Grid Voltage" 
-          value={globalStats.voltage || '--'} 
-          unit="kV" 
-          icon={Zap} 
-          color="yellow" 
-        />
-        <TelemetryCard 
-          title="Total Current" 
-          value={globalStats.current || '--'} 
-          unit="A" 
-          icon={Activity} 
-          color="blue" 
-        />
-        <TelemetryCard 
-          title="Avg Oil Level" 
-          value={globalStats.oil || '--'} 
-          unit="%" 
-          icon={Droplet} 
-          color="green" 
-        />
-      </div>
+      <AddTransformerModal 
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onSuccess={() => window.dispatchEvent(new Event('refresh_transformers'))}
+        existingTransformers={transformers}
+      />
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Transformer Grid */}
-        <div className="xl:col-span-2 glass-card p-6">
-          <h3 className="font-bold tracking-wider mb-6 flex items-center gap-2">
-            <Server size={20} className="text-scada-green" />
-            TRANSFORMER STATUS ARRAY
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {transformers.map(t => (
-              <Link to={`/transformers/${t.transformer_id}`} key={t._id}>
-                <div className="bg-scada-bg border border-scada-border hover:border-scada-green/50 p-4 rounded-lg cursor-pointer transition-all hover:shadow-[0_0_15px_rgba(16,185,129,0.15)] group">
-                  <div className="flex justify-between items-center mb-4">
-                    <span className="font-mono text-lg font-bold group-hover:text-scada-green transition-colors">{t.transformer_id}</span>
-                    <span className={`h-2 w-2 rounded-full ${
-                      t.status === 'online' ? 'bg-scada-green shadow-neon-green' : 
-                      t.status === 'warning' ? 'bg-scada-yellow shadow-neon-yellow' : 
-                      t.status === 'critical' ? 'bg-scada-red shadow-neon-red' : 'bg-scada-text-muted'
-                    }`}></span>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-scada-text-muted">Health:</span>
-                      <span className={`font-bold ${t.healthScore > 80 ? 'text-scada-green' : t.healthScore > 50 ? 'text-scada-yellow' : 'text-scada-red'}`}>
-                        {t.healthScore}%
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-scada-text-muted">Location:</span>
-                      <span className="text-white">{t.location}</span>
-                    </div>
-                  </div>
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="glass-panel relative overflow-hidden rounded-3xl p-6"
+      >
+        {/* Radial Energy Field Glow */}
+        <div
+          ref={heroGlowRef}
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: 'radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.15), transparent 70%)',
+            zIndex: 0
+          }}
+        />
+
+        <div className="relative z-10 flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+          <div className="max-w-2xl space-y-4">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.25em] text-brand-text-muted">
+              <span className="rounded-full border border-brand-purple/30 bg-brand-purple/10 px-3 py-1">Live telemetry</span>
+              <span className="rounded-full border border-brand-blue/30 bg-brand-blue/10 px-3 py-1">AI insights</span>
+              <span className="rounded-full border border-brand-green/30 bg-brand-green/10 px-3 py-1">24/7 monitoring</span>
+            </div>
+            <div>
+              <h1
+                ref={heroTitleRef}
+                className="hero-title text-5xl font-display font-extrabold tracking-[-0.03em] sm:text-6xl hero-shimmer-text"
+              >
+                SCADA Command Center
+              </h1>
+              <p
+                ref={heroDescRef}
+                className="hero-desc mt-2 max-w-xl text-sm text-brand-text-muted"
+                style={{ opacity: 0 }}
+              >
+                Monitor transformer health, spot anomalies early, and keep your grid resilient with a single calm view.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3 text-xs text-brand-text-muted">
+              <span className="rounded-2xl border border-brand-border bg-brand-bg/60 px-3 py-2">Active units: {transformers?.length || 0}</span>
+              <span className="rounded-2xl border border-brand-border bg-brand-bg/60 px-3 py-2">Open alerts: {activeAlerts}</span>
+              <span className="rounded-2xl border border-brand-border bg-brand-bg/60 px-3 py-2">Grid health: {globalStats.temp ? 'Stable' : 'Syncing'}</span>
+            </div>
+          </div>
+
+          <div className="grid gap-3 rounded-3xl border border-brand-border/70 bg-brand-bg/70 p-4 sm:grid-cols-2 xl:min-w-[320px]">
+            <div className="glass-card rounded-2xl p-4">
+              <div className="flex items-center gap-2 text-brand-text-muted"><Shield size={15} /> System status</div>
+              <p className={`mt-2 text-xl font-semibold ${transformers?.some(t => t.status === 'offline') ? 'text-brand-orange' : 'text-brand-text'}`}>
+                {transformers?.length === 0 ? 'Connecting' : transformers?.some(t => t.status === 'offline') ? 'Degraded' : 'Online'}
+              </p>
+            </div>
+            <div className="glass-card rounded-2xl p-4">
+              <div className="flex items-center gap-2 text-brand-text-muted"><Cpu size={15} /> AI score</div>
+              <p className="mt-2 text-xl font-semibold text-brand-text">92 / 100</p>
+            </div>
+            <div className={`glass-card rounded-2xl p-4 sm:col-span-2 relative ${faultyTransformers.length > 0 ? 'border-brand-red/30 bg-brand-red/5' : 'border-brand-green/30 bg-brand-green/5'}`}>
+              <div className="flex justify-between items-start">
+                <div className="flex items-center gap-2 text-brand-text-muted">
+                  <Shield size={15} className={faultyTransformers.length > 0 ? 'text-brand-red animate-pulse' : 'text-brand-green'} /> 
+                  Grid Integrity
                 </div>
-              </Link>
-            ))}
+                <button 
+                  onClick={toggleMute}
+                  className={`flex items-center gap-1.5 px-2 py-1 bg-brand-bg border border-brand-border rounded hover:bg-brand-bg-elevated transition-colors text-xs ${isMuted ? 'text-brand-text-muted' : isAlarmTriggered ? 'text-brand-red animate-pulse' : 'text-brand-green'}`}
+                >
+                  {isMuted ? <BellOff size={12} /> : <Bell size={12} />}
+                  {isMuted ? 'Alarm Muted (24h)' : isAlarmTriggered ? 'Silence Alarm' : 'Alarm Armed'}
+                </button>
+              </div>
+              <p className={`mt-2 text-xl font-display font-bold ${faultyTransformers.length > 0 ? 'text-brand-red' : 'text-brand-green'}`}>
+                {faultyTransformers.length > 0 ? 'FAULTY' : 'NORMAL'}
+              </p>
+              {faultyTransformers.length > 0 ? (
+                <div className="mt-2 text-xs font-mono text-brand-text-muted space-y-1 max-h-[80px] overflow-y-auto custom-scrollbar">
+                  {faultyTransformers.map(t => (
+                    <div key={t.transformer_id} className="flex justify-between border-b border-brand-border/30 pb-1">
+                      <span className="text-brand-text truncate pr-2" title={t.transformer_id}>{t.name || t.transformer_id}</span>
+                      <span className="text-brand-text-muted text-[10px] truncate max-w-[100px]">{t.location || 'Unknown location'}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-2 text-sm text-brand-text-muted">All monitored transformers are operating within normal parameters.</p>
+              )}
+            </div>
           </div>
         </div>
+      </motion.section>
 
-        {/* Alarm Panel */}
-        <div className="xl:col-span-1">
-          <AlarmPanel alerts={alerts} />
-        </div>
-      </div>
+      {/* Row 1: Telemetry Summary Cards */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.05 }}
+        className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4 min-w-0"
+      >
+        <TelemetrySummaryCard
+          title="Active Units"
+          value={activeUnits}
+          unit={`/ ${transformers?.length || 0}`}
+          icon={Activity}
+          color="purple"
+          trend={`${transformers?.length > 0 ? Math.round((activeUnits / transformers.length) * 100) : 0}%`}
+          subtitle="Currently online"
+          sparklineData={sparklineData}
+        />
+        <TelemetrySummaryCard
+          title="Avg Temperature"
+          value={globalStats.temp || '—'}
+          unit="°C"
+          icon={Thermometer}
+          color="orange"
+          trend={globalStats.temp > 80 ? 'High' : globalStats.temp > 70 ? 'Elevated' : 'Normal'}
+          subtitle="Across all units"
+          sparklineData={sparklineData.map(v => v / 2 + 50)}
+        />
+        <TelemetrySummaryCard
+          title="Active Alerts"
+          value={activeAlerts}
+          icon={Zap}
+          color="red"
+          trend={activeAlerts > 0 ? `${activeAlerts} active` : 'None'}
+          subtitle="Requires attention"
+          sparklineData={sparklineData.map(v => Math.floor(Math.random() * 5))}
+        />
+        <TelemetrySummaryCard
+          title="Grid Load"
+          value={globalStats.current || '—'}
+          unit="A"
+          icon={Droplet}
+          color="blue"
+          trend={globalStats.current > 8 ? 'Overload' : globalStats.current > 6 ? 'High' : 'Normal'}
+          subtitle="Total consumption"
+          sparklineData={sparklineData.map(v => v / 3 + 20)}
+        />
+      </motion.div>
+
+      {/* Row 2: Charts + AI Panel */}
+      <ChartsSection transformers={transformers} />
+
+      {/* Row 3: Transformer Status Table */}
+      <TransformerStatusTable transformers={transformers} />
     </div>
   );
 };
