@@ -58,9 +58,9 @@ const getTelemetryHistory = async (req, res) => {
 
     // Dynamic grouping based on timeframe to prevent massive payloads
     let groupInterval;
-    if (hours <= 1) groupInterval = { $dateToString: { format: "%Y-%m-%dT%H:%M", date: "$timestamp" } }; // Per minute
-    else if (hours <= 24) groupInterval = { $dateToString: { format: "%Y-%m-%dT%H:00", date: "$timestamp" } }; // Per hour
-    else groupInterval = { $dateToString: { format: "%Y-%m-%d", date: "$timestamp" } }; // Per day
+    if (hours <= 1) groupInterval = { $dateToString: { format: "%Y-%m-%dT%H:%M:00.000Z", date: "$timestamp" } }; // Per minute
+    else if (hours <= 24) groupInterval = { $dateToString: { format: "%Y-%m-%dT%H:00:00.000Z", date: "$timestamp" } }; // Per hour
+    else groupInterval = { $dateToString: { format: "%Y-%m-%dT00:00:00.000Z", date: "$timestamp" } }; // Per day
 
     const history = await TelemetryHistory.aggregate([
       { $match: { timestamp: { $gte: cutoff } } },

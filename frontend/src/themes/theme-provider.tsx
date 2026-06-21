@@ -26,10 +26,10 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [themeName, setThemeName] = useState<string>(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return saved && themeRegistry[saved] ? saved : 'dark-premium';
+    return saved && themeRegistry[saved] ? saved : 'cyber-blue';
   });
 
-  const currentTheme = themeRegistry[themeName] || themeRegistry['dark-premium'];
+  const currentTheme = themeRegistry[themeName] || themeRegistry['cyber-blue'];
 
   useEffect(() => {
     const root = document.documentElement;

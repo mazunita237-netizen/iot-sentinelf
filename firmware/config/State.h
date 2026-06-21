@@ -1,0 +1,13 @@
+#ifndef STATE_H
+#define STATE_H
+
+enum DeviceState {
+    STATE_BOOTING,
+    STATE_WAITING_ASSIGNMENT,
+    STATE_ACTIVE,
+    STATE_SIMULATION,
+    STATE_FAULT,
+    STATE_OFFLINE
+};
+
+#endif // STATE_H

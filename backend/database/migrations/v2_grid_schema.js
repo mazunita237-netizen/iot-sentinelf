@@ -2,6 +2,16 @@ const mongoose = require('mongoose');
 
 const DB_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/sentinel_iot';
 
+async function safeCreateCollection(db, name) {
+  try {
+    await db.createCollection(name);
+  } catch (err) {
+    if (err.code !== 48 && err.codeName !== 'NamespaceExists' && !err.message.includes('already exists')) {
+      throw err;
+    }
+  }
+}
+
 async function migrateGridSchema() {
   console.log('--- Phase 3A: v2 Grid Schema Migration ---');
   try {
@@ -14,9 +24,9 @@ async function migrateGridSchema() {
     const collections = await db.listCollections().toArray();
     const colNames = collections.map(c => c.name);
 
-    if (!colNames.includes('substations')) await db.createCollection('substations');
-    if (!colNames.includes('feeders')) await db.createCollection('feeders');
-    if (!colNames.includes('grid_events')) await db.createCollection('grid_events');
+    if (!colNames.includes('substations')) await safeCreateCollection(db, 'substations');
+    if (!colNames.includes('feeders')) await safeCreateCollection(db, 'feeders');
+    if (!colNames.includes('grid_events')) await safeCreateCollection(db, 'grid_events');
 
     // 2. Map existing transformers to a default grid hierarchy
     const transformers = await db.collection('transformers').find({}).toArray();

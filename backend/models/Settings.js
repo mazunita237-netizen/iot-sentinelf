@@ -50,11 +50,9 @@ const settingsSchema = new mongoose.Schema({
     offline: { type: Number, default: 5 },
   },
   recipients: [{
-    name: { type: String },
-    phone: { type: String },
-    email: { type: String },
-    notifySms: { type: Boolean, default: true },
-    notifyEmail: { type: Boolean, default: true },
+    type: { type: String, enum: ['sms', 'email'], required: true },
+    value: { type: String, required: true },
+    enabled: { type: Boolean, default: true }
   }],
 }, { timestamps: true });
 

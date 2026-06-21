@@ -40,7 +40,7 @@ export default {
       fontFamily: {
         mono: ['"IBM Plex Mono"', 'monospace'],
         sans: ['"Times New Roman"', 'Times', 'serif'],
-        display: ['"Space Grotesk"', 'Inter', 'sans-serif'],
+        display: ['Orbitron', 'Rajdhani', 'sans-serif'],
       },
       animation: {
         'glow-pulse': 'glow-pulse 2s ease-in-out infinite',

@@ -1,7 +1,18 @@
 import { motion } from 'framer-motion';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 
-const TelemetrySummaryCard = ({ title, value, unit, icon: Icon, color, trend, sparklineData, subtitle }) => {
+const TelemetrySummaryCard = ({ 
+  title, 
+  value, 
+  unit, 
+  icon: Icon, 
+  color, 
+  trend, 
+  trendType = 'neutral', 
+  trendDirection = 'up', 
+  sparklineData, 
+  subtitle 
+}) => {
   const colorMap = {
     purple: { text: 'text-brand-purple', bg: 'bg-brand-purple/10', border: 'border-brand-purple/20', glow: 'shadow-neon-purple-sm' },
     green: { text: 'text-brand-green', bg: 'bg-brand-green/10', border: 'border-brand-green/20', glow: 'shadow-neon-green' },
@@ -11,7 +22,16 @@ const TelemetrySummaryCard = ({ title, value, unit, icon: Icon, color, trend, sp
   };
 
   const c = colorMap[color] || colorMap.purple;
-  const isUp = trend === 'up';
+
+  const trendColorMap = {
+    success: 'text-brand-green',
+    warning: 'text-brand-orange',
+    danger: 'text-brand-red',
+    neutral: 'text-brand-text-muted',
+  };
+
+  const trendColorClass = trendColorMap[trendType] || trendColorMap.neutral;
+  const TrendIcon = trendDirection === 'down' ? TrendingDown : TrendingUp;
 
   return (
     <motion.div
@@ -26,8 +46,8 @@ const TelemetrySummaryCard = ({ title, value, unit, icon: Icon, color, trend, sp
           <Icon size={20} />
         </div>
         {trend && (
-          <div className={`flex items-center gap-1 text-xs font-mono ${isUp ? 'text-brand-green' : 'text-brand-red'}`}>
-            {isUp ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+          <div className={`flex items-center gap-1 text-xs font-mono ${trendColorClass}`}>
+            <TrendIcon size={14} />
             {trend}
           </div>
         )}

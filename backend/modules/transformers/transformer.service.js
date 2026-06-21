@@ -28,16 +28,38 @@ class TransformerService {
         console.warn(`[Digital Twin] Telemetry received for unknown transformer: ${transformerCode}. Auto-registering...`);
         
         try {
-          // Attempt to create using old schema format which is currently active
-          transformer = await Transformer.create({
-            transformer_id: transformerCode,
-            transformerCode: transformerCode, // in case new schema becomes active
+          const db = mongoose.connection.db;
+          const statusOptions = Transformer.schema.path('status').enumValues;
+          const activeStatus = statusOptions.includes('ACTIVE') ? 'ACTIVE' : (statusOptions.includes('ONLINE') ? 'ONLINE' : 'online');
+          
+          const createData = {
+            transformerCode: transformerCode,
             name: `Auto-Registered ${transformerCode}`,
-            location: 'Wokwi Simulator',
-            status: 'online',
+            status: activeStatus,
             healthScore: 100,
             mqttTopic: `sentinel/transformers/${transformerCode}`
-          });
+          };
+
+          // Handle legacy schema field
+          if (Transformer.schema.path('transformer_id')) {
+            createData.transformer_id = transformerCode;
+          }
+
+          // Handle new modular schema requirements
+          if (Transformer.schema.path('regionId')) {
+            const defaultSub = await db.collection('substations').findOne({ code: 'SUB-DEFAULT' });
+            const defaultFdr = await db.collection('feeders').findOne({ code: 'FDR-DEFAULT' });
+            
+            createData.regionId = 'REG-DEFAULT';
+            createData.substationId = defaultSub ? defaultSub._id : new mongoose.Types.ObjectId();
+            createData.feederId = defaultFdr ? defaultFdr._id : new mongoose.Types.ObjectId();
+            createData.geoLocation = {
+              type: 'Point',
+              coordinates: [11.5021, 3.8480]
+            };
+          }
+
+          transformer = await Transformer.create(createData);
         } catch (createErr) {
           console.error("Auto-registration failed:", createErr);
           return;
@@ -45,16 +67,17 @@ class TransformerService {
       }
 
       // 2. Health & Status Engine (Simplified for Digital Twin)
-      let currentStatus = 'online';
+      const statusOptions = Transformer.schema.path('status').enumValues;
+      let currentStatus = statusOptions.includes('ACTIVE') ? 'ACTIVE' : 'ONLINE';
       let faultProb = 0;
       let health = 100;
 
       if (payload.temperature > 85 || payload.oilLevel < 30) {
-        currentStatus = 'critical';
+        currentStatus = statusOptions.includes('CRITICAL') ? 'CRITICAL' : 'FAULT';
         faultProb = 85;
         health = 30;
       } else if (payload.temperature > 70 || payload.oilLevel < 50) {
-        currentStatus = 'warning';
+        currentStatus = 'WARNING';
         faultProb = 45;
         health = 65;
       }

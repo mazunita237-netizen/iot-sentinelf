@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import ThemeSelector from './ThemeSelector';
 import { AuthContext } from '../context/AuthContext';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 const DropdownMenu = ({ isOpen, onClose, title, children, rightPos = '0' }) => {
   const ref = useRef();
@@ -29,9 +29,9 @@ const DropdownMenu = ({ isOpen, onClose, title, children, rightPos = '0' }) => {
           exit={{ opacity: 0, y: 15, scale: 0.95 }}
           transition={{ duration: 0.2, ease: "easeOut" }}
           style={{ right: rightPos }}
-          className="absolute top-12 w-80 glass-panel shadow-2xl rounded-xl overflow-hidden border border-brand-border/60 z-50"
+          className="absolute top-12 w-80 glass-panel shadow-2xl rounded-xl overflow-hidden border border-brand-border/10 z-50"
         >
-          <div className="bg-brand-bg/80 border-b border-brand-border/50 px-4 py-3 flex items-center justify-between">
+          <div className="bg-brand-bg/80 border-b border-brand-border/10 px-4 py-3 flex items-center justify-between">
             <h3 className="font-display font-bold text-sm tracking-wider uppercase text-brand-text">{title}</h3>
             <button onClick={onClose} className="text-brand-text-muted hover:text-brand-purple transition-colors">
               <X size={14} />
@@ -47,7 +47,8 @@ const DropdownMenu = ({ isOpen, onClose, title, children, rightPos = '0' }) => {
 };
 
 const TopBar = ({ systemStatus, alerts }) => {
-  const { user } = useContext(AuthContext) || { user: { name: 'Admin User', role: 'System Admin' } };
+  const { user, logout } = useContext(AuthContext) || { user: { name: 'Admin User', role: 'System Admin' } };
+  const navigate = useNavigate();
   
   const [searchOpen, setSearchOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null); // 'bell' | 'mail' | 'settings' | 'profile'
@@ -60,7 +61,7 @@ const TopBar = ({ systemStatus, alerts }) => {
     <motion.header
       initial={{ y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      className="relative z-40 flex items-center justify-between h-16 px-4 md:px-6 border-b border-brand-border/60 bg-brand-panel/50 backdrop-blur-xl transition-all"
+      className="relative z-40 flex items-center justify-between h-16 px-4 md:px-6 border-b border-brand-border/10 bg-brand-panel/50 backdrop-blur-xl transition-all"
     >
       {/* Left: System indicators */}
       <div className="flex items-center gap-4 md:gap-6">
@@ -108,7 +109,7 @@ const TopBar = ({ systemStatus, alerts }) => {
           <div className="relative">
             <button
               onClick={() => toggleDropdown('bell')}
-              className={`relative w-9 h-9 flex items-center justify-center rounded-lg border transition-all ${activeDropdown === 'bell' ? 'bg-brand-purple/20 border-brand-purple text-brand-purple' : 'bg-brand-bg/60 border-brand-border/60 text-brand-text-muted hover:text-brand-text hover:border-brand-purple/30'}`}
+              className="relative w-9 h-9 flex items-center justify-center rounded-lg transition-all duration-300 transform hover:scale-105 bg-gradient-to-r from-brand-purple to-[#8a4dff] hover:from-[#8a4dff] hover:to-brand-purple text-white shadow-neon-purple border-none"
             >
               <Bell size={16} />
               {alerts?.length > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-brand-red rounded-full animate-pulse shadow-neon-red" />}
@@ -138,7 +139,7 @@ const TopBar = ({ systemStatus, alerts }) => {
           <div className="relative">
             <button
               onClick={() => toggleDropdown('mail')}
-              className={`hidden sm:flex relative w-9 h-9 items-center justify-center rounded-lg border transition-all ${activeDropdown === 'mail' ? 'bg-brand-blue/20 border-brand-blue text-brand-blue' : 'bg-brand-bg/60 border-brand-border/60 text-brand-text-muted hover:text-brand-text hover:border-brand-blue/30'}`}
+              className="hidden sm:flex relative w-9 h-9 items-center justify-center rounded-lg transition-all duration-300 transform hover:scale-105 bg-gradient-to-r from-brand-purple to-[#8a4dff] hover:from-[#8a4dff] hover:to-brand-purple text-white shadow-neon-purple border-none"
             >
               <Mail size={16} />
             </button>
@@ -159,7 +160,7 @@ const TopBar = ({ systemStatus, alerts }) => {
           <div className="relative">
             <button
               onClick={() => toggleDropdown('settings')}
-              className={`hidden sm:flex relative w-9 h-9 items-center justify-center rounded-lg border transition-all ${activeDropdown === 'settings' ? 'bg-brand-text/10 border-brand-text text-brand-text' : 'bg-brand-bg/60 border-brand-border/60 text-brand-text-muted hover:text-brand-text hover:border-brand-text/30'}`}
+              className="hidden sm:flex relative w-9 h-9 items-center justify-center rounded-lg transition-all duration-300 transform hover:scale-105 bg-gradient-to-r from-brand-purple to-[#8a4dff] hover:from-[#8a4dff] hover:to-brand-purple text-white shadow-neon-purple border-none"
             >
               <Settings size={16} className={activeDropdown === 'settings' ? 'animate-spin-slow' : ''} />
             </button>
@@ -192,12 +193,12 @@ const TopBar = ({ systemStatus, alerts }) => {
         </div>
 
         {/* Avatar Profile */}
-        <div className="relative ml-1 md:ml-2 pl-2 md:pl-3 border-l border-brand-border/60">
+        <div className="relative ml-1 md:ml-2 pl-2 md:pl-3 border-l border-brand-border/10">
           <button 
             onClick={() => toggleDropdown('profile')}
             className="flex items-center gap-2 outline-none group"
           >
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-purple to-brand-blue flex items-center justify-center shadow-glass group-hover:shadow-neon-purple transition-shadow">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-brand-purple to-[#8a4dff] flex items-center justify-center shadow-neon-purple transition-shadow">
               <User size={16} className="text-white" />
             </div>
             <div className="hidden lg:flex flex-col items-start mr-2">
@@ -209,14 +210,14 @@ const TopBar = ({ systemStatus, alerts }) => {
           
           <DropdownMenu isOpen={activeDropdown === 'profile'} onClose={() => setActiveDropdown(null)} title="Account">
             <div className="p-2 space-y-1">
-              <button className="w-full flex items-center gap-3 p-3 text-sm text-brand-text-muted hover:text-brand-text hover:bg-brand-bg/50 rounded-lg transition-colors">
+              <button onClick={() => { setActiveDropdown(null); navigate('/settings'); }} className="w-full flex items-center gap-3 p-3 text-sm text-brand-text-muted hover:text-brand-text hover:bg-brand-bg/50 rounded-lg transition-colors">
                 <User size={16} /> My Profile
               </button>
-              <button className="w-full flex items-center gap-3 p-3 text-sm text-brand-text-muted hover:text-brand-text hover:bg-brand-bg/50 rounded-lg transition-colors">
+              <button onClick={() => { setActiveDropdown(null); navigate('/settings'); }} className="w-full flex items-center gap-3 p-3 text-sm text-brand-text-muted hover:text-brand-text hover:bg-brand-bg/50 rounded-lg transition-colors">
                 <Shield size={16} /> Security
               </button>
               <div className="h-px bg-brand-border/50 my-2" />
-              <button className="w-full flex items-center gap-3 p-3 text-sm text-brand-red hover:bg-brand-red/10 border border-transparent hover:border-brand-red/30 rounded-lg transition-colors">
+              <button onClick={() => { setActiveDropdown(null); if(logout) logout(); }} className="w-full flex items-center gap-3 p-3 text-sm text-brand-red hover:bg-brand-red/10 border border-transparent hover:border-brand-red/30 rounded-lg transition-colors">
                 <LogOut size={16} /> Secure Logout
               </button>
             </div>

@@ -64,12 +64,30 @@ const processAlertNotification = async (alert, io) => {
 
     const results = [];
 
+    // Resolve SMS Targets
+    const smsRecipients = settings.recipients?.filter(r => r.type === 'sms' && r.enabled) || [];
+    const smsTargets = smsRecipients.map(r => r.value);
+    if (smsTargets.length === 0 && settings.alertPhone) {
+      smsTargets.push(settings.alertPhone);
+    }
+
+    // Resolve Email Targets
+    const emailRecipients = settings.recipients?.filter(r => r.type === 'email' && r.enabled) || [];
+    const emailTargets = emailRecipients.map(r => r.value);
+    if (emailTargets.length === 0 && settings.alertEmail) {
+      emailTargets.push(settings.alertEmail);
+    }
+
     if (settings.smsEnabled) {
-      results.push(await sendWithRetry('sms', alert, settings));
+      for (const target of smsTargets) {
+        results.push(await sendWithRetry('sms', alert, settings, target));
+      }
     }
 
     if (settings.emailEnabled) {
-      results.push(await sendWithRetry('email', alert, settings));
+      for (const target of emailTargets) {
+        results.push(await sendWithRetry('email', alert, settings, target));
+      }
     }
 
     if (io) {
@@ -85,7 +103,7 @@ const processAlertNotification = async (alert, io) => {
   }
 };
 
-const sendWithRetry = async (channel, alert, settings, maxRetries = 3) => {
+const sendWithRetry = async (channel, alert, settings, target, maxRetries = 3) => {
   let lastError = null;
   let logEntry = null;
 
@@ -94,13 +112,13 @@ const sendWithRetry = async (channel, alert, settings, maxRetries = 3) => {
       let providerResponse;
       let status = 'sent';
 
-      console.log(`[${channel.toUpperCase()}] Sending ${channel} for ${alert.transformer_id} — ${alert.type} (attempt ${attempt}/${maxRetries})`);
+      console.log(`[${channel.toUpperCase()}] Sending ${channel} for ${alert.transformer_id} to ${target} (attempt ${attempt}/${maxRetries})`);
 
       if (channel === 'sms') {
-        const result = await sendSmsNotification(alert, settings);
+        const result = await sendSmsNotification(alert, settings, target);
         providerResponse = result.sid || JSON.stringify(result);
       } else {
-        const result = await sendEmailNotification(alert, settings);
+        const result = await sendEmailNotification(alert, settings, target);
         providerResponse = result.messageId || JSON.stringify(result);
       }
 
@@ -109,6 +127,7 @@ const sendWithRetry = async (channel, alert, settings, maxRetries = 3) => {
         alertType: alert.type,
         alertSeverity: alert.severity,
         channel,
+        recipient: target,
         status,
         providerResponse,
         retryCount: attempt,
@@ -117,12 +136,12 @@ const sendWithRetry = async (channel, alert, settings, maxRetries = 3) => {
         deliveredAt: new Date(),
       });
 
-      console.log(`[${channel.toUpperCase()}] Sent successfully (attempt ${attempt}) — log: ${logEntry._id}`);
-      return { channel, success: true, logId: logEntry._id, attempt };
+      console.log(`[${channel.toUpperCase()}] Sent successfully to ${target} (attempt ${attempt}) — log: ${logEntry._id}`);
+      return { channel, success: true, logId: logEntry._id, attempt, recipient: target };
 
     } catch (err) {
       lastError = err;
-      console.error(`[${channel.toUpperCase()}] Attempt ${attempt}/${maxRetries} failed: ${err.message}`);
+      console.error(`[${channel.toUpperCase()}] Attempt ${attempt}/${maxRetries} failed for ${target}: ${err.message}`);
 
       if (attempt < maxRetries) {
         const delay = Math.pow(2, attempt) * 1000;
@@ -137,6 +156,7 @@ const sendWithRetry = async (channel, alert, settings, maxRetries = 3) => {
     alertType: alert.type,
     alertSeverity: alert.severity,
     channel,
+    recipient: target,
     status: 'failed',
     providerResponse: '',
     retryCount: maxRetries,
@@ -145,8 +165,8 @@ const sendWithRetry = async (channel, alert, settings, maxRetries = 3) => {
     errorMessage: lastError?.message || 'Unknown error',
   });
 
-  console.log(`[${channel.toUpperCase()}] All ${maxRetries} attempts failed for ${alert.transformer_id} — ${alert.type}`);
-  return { channel, success: false, logId: logEntry._id, error: lastError?.message };
+  console.log(`[${channel.toUpperCase()}] All ${maxRetries} attempts failed for ${alert.transformer_id} to ${target}`);
+  return { channel, success: false, logId: logEntry._id, error: lastError?.message, recipient: target };
 };
 
 const processOfflineNotification = async (transformer, io) => {

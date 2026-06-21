@@ -29,9 +29,9 @@ const AiMaintenancePanel = ({ transformers }) => {
   };
 
   const getRiskBg = (score) => {
-    if (score >= 70) return 'bg-brand-red/10 border-brand-red/20';
-    if (score >= 40) return 'bg-brand-orange/10 border-brand-orange/20';
-    return 'bg-brand-green/10 border-brand-green/20';
+    if (score >= 70) return 'bg-brand-red/5 border border-brand-red/20 backdrop-blur-md';
+    if (score >= 40) return 'bg-brand-orange/5 border border-brand-orange/20 backdrop-blur-md';
+    return 'bg-brand-green/5 border border-brand-green/20 backdrop-blur-md';
   };
 
   const predictions = [
@@ -68,7 +68,7 @@ const AiMaintenancePanel = ({ transformers }) => {
       </div>
 
       {/* Failure Risk */}
-      <div className={`p-4 rounded-xl border ${getRiskBg(riskScore)} mb-4`}>
+      <div className={`p-4 rounded-xl shadow-sm ${getRiskBg(riskScore)} mb-4`}>
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-mono text-brand-text-muted uppercase tracking-wider">Failure Risk</span>
           <span className={`text-xl font-bold font-mono ${getRiskColor(riskScore)}`}>{riskScore}%</span>
@@ -85,7 +85,7 @@ const AiMaintenancePanel = ({ transformers }) => {
 
       {/* Predicted Issue */}
       <div className="space-y-3 mb-4">
-        <div className="flex items-start gap-3 bg-brand-bg/40 rounded-xl p-3 border border-brand-border/50">
+        <div className="flex items-start gap-3 bg-brand-panel/30 border border-white/5 backdrop-blur-md shadow-sm rounded-xl p-3">
           <AlertTriangle size={16} className="text-brand-orange mt-0.5 flex-shrink-0" />
           <div>
             <p className="text-xs font-semibold text-brand-text">Predicted Issue</p>
@@ -94,7 +94,7 @@ const AiMaintenancePanel = ({ transformers }) => {
         </div>
         <div className="grid grid-cols-2 gap-2">
           {predictions.map((p, i) => (
-            <div key={i} className="bg-brand-bg/40 rounded-xl p-3 border border-brand-border/50">
+            <div key={i} className="bg-brand-panel/30 border border-white/5 backdrop-blur-md shadow-sm rounded-xl p-3">
               <p className="text-[9px] font-mono text-brand-text-muted uppercase tracking-wider mb-1">Confidence</p>
               <p className="text-lg font-bold font-mono text-brand-green">{p.confidence}%</p>
               <p className="text-[9px] font-mono text-brand-text-muted mt-0.5">{p.issue}</p>
@@ -107,12 +107,12 @@ const AiMaintenancePanel = ({ transformers }) => {
       <div className="mt-auto pt-4">
         <motion.button
           whileHover={{ scale: 1.02 }}
-          onClick={() => navigate(`/diagnostics/${highestRiskTransformer.transformer_id}`, { state: { transformer: highestRiskTransformer } })}
+          onClick={() => navigate(`/dashboard/diagnostics/${highestRiskTransformer.transformer_id}`, { state: { transformer: highestRiskTransformer } })}
           disabled={!highestRiskTransformer}
-          className={`w-full py-3 rounded-xl border font-semibold text-xs tracking-wider flex items-center justify-center gap-2 transition-all
+          className={`w-full py-3 rounded-xl font-semibold text-xs tracking-wider flex items-center justify-center gap-2 transition-all duration-300 transform hover:scale-105
             ${highestRiskTransformer 
-              ? 'bg-gradient-to-r from-brand-purple/20 to-transparent border-brand-purple/30 text-brand-purple hover:bg-brand-purple/30 cursor-pointer' 
-              : 'bg-brand-bg/50 border-brand-border/30 text-brand-text-muted cursor-not-allowed opacity-50'}
+              ? 'bg-gradient-to-r from-brand-purple to-[#8a4dff] hover:from-[#8a4dff] hover:to-brand-purple text-white shadow-neon-purple cursor-pointer border-none' 
+              : 'bg-brand-bg/50 border border-brand-border/30 text-brand-text-muted cursor-not-allowed opacity-50'}
           `}
         >
           <Cpu size={14} />

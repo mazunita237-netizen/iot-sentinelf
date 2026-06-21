@@ -13,7 +13,7 @@ const Login = () => {
   const { login, user } = useContext(AuthContext);
 
   if (user) {
-    return <Navigate to="/" />;
+    return <Navigate to="/dashboard" />;
   }
 
   const handleSubmit = async (e) => {
@@ -100,7 +100,7 @@ const Login = () => {
                   type="email"
                   required
                   className="glass-input w-full pl-11 pr-4 py-3"
-                  placeholder="admin@iot-sentinel.com"
+                  placeholder="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -119,7 +119,7 @@ const Login = () => {
                   type={showPw ? 'text' : 'password'}
                   required
                   className="glass-input w-full pl-11 pr-11 py-3"
-                  placeholder="••••••••"
+                  placeholder="pasword"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />

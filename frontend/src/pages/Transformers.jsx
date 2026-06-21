@@ -14,8 +14,8 @@ const Transformers = () => {
     </div>;
   }
 
-  const onlineCount = transformers.filter(t => t.status !== 'offline').length;
-  const offlineCount = transformers.filter(t => t.status === 'offline').length;
+  const onlineCount = transformers.filter(t => !['offline', 'pending_iot'].includes(t.status?.toLowerCase())).length;
+  const offlineCount = transformers.filter(t => ['offline', 'pending_iot'].includes(t.status?.toLowerCase())).length;
 
   return (
     <div className="space-y-6">
@@ -40,9 +40,9 @@ const Transformers = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {transformers.map(t => (
-          <Link to={`/transformers/${t.transformer_id}`} key={t._id}>
+          <Link to={`/dashboard/transformers/${t.transformer_id}`} key={t._id}>
             <div className={`glass-card p-6 transition-all group ${
-              t.status === 'offline' ? 'opacity-60 grayscale hover:grayscale-0 hover:opacity-100 border-scada-red/50' : 'hover:shadow-neon-green hover:border-scada-green/50'
+              t.status?.toLowerCase() === 'offline' ? 'opacity-60 grayscale hover:grayscale-0 hover:opacity-100 border-scada-red/50' : 'hover:shadow-neon-green hover:border-scada-green/50'
             }`}>
               <div className="flex justify-between items-start mb-6">
                 <div>
@@ -51,12 +51,12 @@ const Transformers = () => {
                   <p className="text-[10px] text-scada-text-muted/70 font-mono">{t.location.toUpperCase()}</p>
                 </div>
                 <div className={`px-2 py-1 rounded text-xs font-bold font-mono tracking-wider ${
-                  t.status === 'online' ? 'bg-scada-green/20 text-scada-green border border-scada-green' : 
-                  t.status === 'warning' ? 'bg-scada-yellow/20 text-scada-yellow border border-scada-yellow' : 
-                  t.status === 'critical' ? 'bg-scada-red/20 text-scada-red border border-scada-red animate-pulse' : 
+                  ['online', 'active'].includes(t.status?.toLowerCase()) ? 'bg-scada-green/20 text-scada-green border border-scada-green' : 
+                  t.status?.toLowerCase() === 'warning' ? 'bg-scada-yellow/20 text-scada-yellow border border-scada-yellow' : 
+                  ['critical', 'fault'].includes(t.status?.toLowerCase()) ? 'bg-scada-red/20 text-scada-red border border-scada-red animate-pulse' : 
                   'bg-scada-text-muted/20 text-scada-text-muted border border-scada-text-muted'
                 }`}>
-                  {t.status.toUpperCase()}
+                  {t.status?.toUpperCase()}
                 </div>
               </div>
               

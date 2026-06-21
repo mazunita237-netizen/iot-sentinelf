@@ -19,6 +19,10 @@ const notificationLogSchema = new mongoose.Schema({
     enum: ['sms', 'email'],
     required: true,
   },
+  recipient: {
+    type: String,
+    default: '',
+  },
   status: {
     type: String,
     enum: ['sent', 'failed', 'pending'],

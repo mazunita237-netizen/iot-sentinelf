@@ -6,12 +6,21 @@ const initSocketManager = (io) => {
     // Log WEBSOCKET BROADCAST
     console.log(`\n[3] WEBSOCKET BROADCAST: Emitting 'telemetry:update' and 'digital_twin_update' for ${data.transformerCode}`);
     
+    const frontendStatusMap = {
+      'ACTIVE': 'online',
+      'ONLINE': 'online',
+      'WARNING': 'warning',
+      'CRITICAL': 'critical',
+      'FAULT': 'critical',
+      'OFFLINE': 'offline'
+    };
+
     // 1. Emit standard telemetry for AppContext and TransformerDetail components
     io.emit('telemetry', {
       transformer_id: data.transformerCode, // Legacy components expect transformer_id
       healthScore: data.healthScore,
-      status: data.status, // Explicitly pass digital twin status
-      alarms: data.status === 'critical' || data.status === 'warning' ? ['Status Alert'] : [],
+      status: frontendStatusMap[data.status] || 'online', // Explicitly pass digital twin status
+      alarms: data.status === 'CRITICAL' || data.status === 'WARNING' ? ['Status Alert'] : [],
       ...data.telemetry
     });
 

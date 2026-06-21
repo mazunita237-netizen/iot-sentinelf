@@ -27,12 +27,11 @@ const protect = (req, res, next) => {
 const authorize = (...roles) => {
   return (req, res, next) => {
     if (!req.user || !req.user.role) {
-      return res.status(403).json({ message: 'User role not found' });
+      return res.status(403).json({ message: 'Access denied. Insufficient permissions.' });
     }
+    if (req.user.role === 'super_admin') return next();
     if (!roles.includes(req.user.role)) {
-      return res.status(403).json({ 
-        message: `Role (${req.user.role}) is not authorized to access this resource. Required: ${roles.join(' or ')}` 
-      });
+      return res.status(403).json({ message: 'Access denied. Insufficient permissions.' });
     }
     next();
   };

@@ -28,7 +28,7 @@ const AiMaintenance = () => {
     const token = localStorage.getItem('token');
     try {
       const response = await axios.post(
-        `${API_URL}/api/transformers/ai/diagnostics`,
+        `${API_URL}/api/v1/transformers/ai/diagnostics`,
         { transformer_id: selectedId },
         { headers: { Authorization: `Bearer ${token}` } }
       );

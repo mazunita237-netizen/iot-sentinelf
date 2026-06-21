@@ -10,13 +10,30 @@ const connectDB = async () => {
   console.log(`MongoDB Connected: ${conn.connection.host}`);
 };
 
+const path = require('path');
+const fs = require('fs');
+
 const startInMemoryMongo = async () => {
   const { MongoMemoryServer } = require('mongodb-memory-server');
-  console.log('Starting in-memory MongoDB fallback...');
-  mongoServer = await MongoMemoryServer.create();
+  console.log('Starting local persistent MongoDB fallback...');
+  
+  // Ensure data directory exists
+  const dbPath = path.join(__dirname, '..', '.mongo_data');
+  if (!fs.existsSync(dbPath)) {
+    fs.mkdirSync(dbPath, { recursive: true });
+  }
+
+  process.env.MONGOMS_DEBUG = '1';
+  mongoServer = await MongoMemoryServer.create({
+    instance: {
+      port: 27018,
+      dbPath: dbPath,
+      storageEngine: 'wiredTiger' // Needed for persistence
+    }
+  });
   const uri = mongoServer.getUri();
   process.env.MONGO_URI = uri;
-  console.log(`In-memory MongoDB started at ${uri}`);
+  console.log(`Persistent local MongoDB started at ${uri}`);
   await connectDB();
 };
 

@@ -60,19 +60,19 @@
     background: var(--card-bg);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: var(--border);
+    border: none;
     border-radius: 16px;
-    box-shadow: var(--shadow);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
   }
 
   .glass-card {
     background: var(--card-bg);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: var(--border);
+    border: none;
     border-radius: 12px;
     transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    box-shadow: var(--shadow);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
     position: relative;
     overflow: hidden;
   }
@@ -88,8 +88,7 @@
 
   .glass-card:hover {
     transform: translateY(-4px);
-    border-color: rgba(124, 58, 237, 0.3);
-    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6), 0 0 30px rgba(124, 58, 237, 0.1);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35), 0 0 30px rgba(124, 58, 237, 0.05);
   }
 
   .glass-card:hover::before {
@@ -294,15 +293,14 @@
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border-radius: 18px !important;
-  box-shadow: 0 10px 30px rgba(80, 65, 50, 0.06) !important;
-  border: 1px solid rgba(120, 95, 65, 0.08) !important;
+  box-shadow: 0 8px 24px rgba(80, 65, 50, 0.06) !important;
+  border: none !important;
   background: #FCFBF8 !important;
 }
 
 [data-theme='light-enterprise'] .glass-card:hover {
-  transform: translateY(-2px) !important;
-  border-color: rgba(120, 95, 65, 0.15) !important;
-  box-shadow: 0 12px 35px rgba(80, 65, 50, 0.08) !important;
+  transform: translateY(-3px) !important;
+  box-shadow: 0 16px 40px rgba(80, 65, 50, 0.1) !important;
 }
 
 [data-theme='light-enterprise'] .status-dot {
@@ -349,13 +347,12 @@
   background: linear-gradient(145deg, rgba(17, 24, 46, 0.6), rgba(10, 14, 28, 0.8)) !important;
   backdrop-filter: blur(24px) !important;
   -webkit-backdrop-filter: blur(24px) !important;
-  border: 1px solid rgba(124, 58, 237, 0.15) !important;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.05), 0 18px 40px rgba(0, 0, 0, 0.5) !important;
+  border: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 12px 32px rgba(0, 0, 0, 0.4) !important;
 }
 
 [data-theme='dark-cyber'] .glass-card:hover {
-  border-color: rgba(124, 58, 237, 0.4) !important;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.08), 0 0 20px rgba(124, 58, 237, 0.15), 0 20px 45px rgba(0, 0, 0, 0.6) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 25px rgba(124, 58, 237, 0.08), 0 20px 45px rgba(0, 0, 0, 0.55) !important;
 }
 
 [data-theme='dark-cyber'] thead {

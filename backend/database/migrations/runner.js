@@ -1,5 +1,15 @@
 const mongoose = require('mongoose');
 
+async function safeCreateCollection(db, name) {
+  try {
+    await db.createCollection(name);
+  } catch (err) {
+    if (err.code !== 48 && err.codeName !== 'NamespaceExists' && !err.message.includes('already exists')) {
+      throw err;
+    }
+  }
+}
+
 async function executeMigrations() {
   console.log('--- Executing In-Memory Bootstrapping / Migrations ---');
   
@@ -8,9 +18,9 @@ async function executeMigrations() {
   const colNames = collections.map(c => c.name);
 
   // 1. Create Hierarchical Collections
-  if (!colNames.includes('substations')) await db.createCollection('substations');
-  if (!colNames.includes('feeders')) await db.createCollection('feeders');
-  if (!colNames.includes('grid_events')) await db.createCollection('grid_events');
+  if (!colNames.includes('substations')) await safeCreateCollection(db, 'substations');
+  if (!colNames.includes('feeders')) await safeCreateCollection(db, 'feeders');
+  if (!colNames.includes('grid_events')) await safeCreateCollection(db, 'grid_events');
 
   // 2. Create Default Grid Topology
   let defaultSubstation = await db.collection('substations').findOne({ code: 'SUB-DEFAULT' });

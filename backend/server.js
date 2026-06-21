@@ -53,6 +53,8 @@ const alertRoutes = require('./routes/alerts');
 const settingsRoutes = require('./routes/settings');
 const reportsRoutes = require('./routes/reports');
 const databaseRoutes = require('./routes/database');
+const devicesRoutes = require('./routes/devices');
+const assetsRoutes = require('./routes/assets');
 
 const dbMonitorService = require('./services/dbMonitor.service');
 
@@ -63,6 +65,8 @@ app.use('/api/v1/alerts', alertRoutes);
 app.use('/api/v1/settings', settingsRoutes);
 app.use('/api/v1/reports', reportsRoutes);
 app.use('/api/v1/database', databaseRoutes);
+app.use('/api/v1/devices', devicesRoutes);
+app.use('/api/v1/assets', assetsRoutes);
 
 // Smart Grid Modular APIs (v1)
 app.use('/api/v1/grid', require('./modules/smart-grid/grid.routes'));
@@ -81,41 +85,99 @@ io.on('connection', (socket) => {
   });
 });
 
-const seedAdmin = async () => {
-  const adminEmail = 'admin@iot-sentinel.com';
-  const existing = await User.findOne({ email: adminEmail });
-  if (!existing) {
+const Role = require('./models/Role');
+
+const seedDefaultUsers = async () => {
+  const defaultUsers = [
+    { email: 'admin@iot-sentinel.com', password: 'Admin123!', roleName: 'super_admin' },
+    { email: 'operator@iot-sentinel.com', password: 'Operator123!', roleName: 'operator' },
+    { email: 'technician@iot-sentinel.com', password: 'Tech123!', roleName: 'technician' },
+    { email: 'viewer@iot-sentinel.com', password: 'Viewer123!', roleName: 'viewer' }
+  ];
+
+  for (const user of defaultUsers) {
     const salt = await bcrypt.genSalt(10);
-    const hashed = await bcrypt.hash('Admin123!', salt);
-    await User.create({ email: adminEmail, password: hashed, role: 'admin' });
-    console.log('Admin user seeded: admin@iot-sentinel.com / Admin123!');
+    const hashed = await bcrypt.hash(user.password, salt);
+    
+    const roleDoc = await Role.findOne({ name: user.roleName });
+    
+    const updateData = {
+      password: hashed, 
+      role: roleDoc ? roleDoc._id : null,
+      permissions: user.roleName === 'super_admin' ? ['*'] : [],
+      status: 'active'
+    };
+
+    const existing = await User.findOne({ email: user.email });
+    if (!existing) {
+      await User.create({ email: user.email, ...updateData });
+      console.log(`User seeded: ${user.email} / ${user.password}`);
+    } else if (user.email === 'admin@iot-sentinel.com') {
+      await User.updateOne({ email: user.email }, { $set: updateData });
+    }
   }
-  console.log('Admin user found/created');
 };
+
+const Device = require('./models/Device');
 
 const startBackgroundTasks = () => {
   setInterval(async () => {
     try {
+      const now = Date.now();
+      // 1 Miss (60s) -> Warning, 3 Misses (180s) -> Offline, 5 Misses (300s) -> Fault/Critical
+      
+      const devices = await Device.find({ activationStatus: { $ne: 'INACTIVE' } });
+      
+      for (let d of devices) {
+        const timeSince = now - new Date(d.lastSeen || d.lastHeartbeat || d.updatedAt).getTime();
+        let newStatus = d.activationStatus;
+        
+        if (timeSince > 300000) {
+          newStatus = 'FAULT'; // 5 misses
+        } else if (timeSince > 180000) {
+          newStatus = 'OFFLINE'; // 3 misses
+        } else if (timeSince > 60000) {
+          newStatus = 'WARNING'; // 1 miss
+        } else {
+          // Recover if it was offline but is now sending heartbeats within 60s
+          if (['FAULT', 'OFFLINE', 'WARNING'].includes(d.activationStatus)) {
+            newStatus = 'ACTIVE';
+          }
+        }
+
+        if (newStatus !== d.activationStatus) {
+          d.activationStatus = newStatus;
+          await d.save();
+          console.log(`[HEARTBEAT] Device ${d.deviceId} transitioned to ${newStatus} (${Math.floor(timeSince/1000)}s since last ping)`);
+          io.emit('device_update', d);
+          
+          // Propagate offline status to Transformer if assigned
+          if (d.assignedTransformer && d.assignedTransformer !== 'null') {
+            await Transformer.findOneAndUpdate(
+              { transformer_id: d.assignedTransformer },
+              { status: newStatus === 'ACTIVE' ? 'ACTIVE' : (newStatus === 'FAULT' ? 'CRITICAL' : 'OFFLINE') }
+            );
+          }
+        }
+      }
+
+      // Legacy Transformer checks for backwards compatibility
       const cutoff = new Date(Date.now() - 60000);
       const offlineTransformers = await Transformer.find({
         lastActive: { $lt: cutoff },
-        status: { $ne: 'offline' }
+        status: { $nin: ['OFFLINE', 'PENDING_IOT'] },
+        assignedDeviceId: { $in: [null, 'null', ''] } // Only auto-offline if no device is controlling it
       });
 
       if (offlineTransformers.length > 0) {
         for (let t of offlineTransformers) {
-          t.status = 'offline';
+          t.status = 'OFFLINE';
           await t.save();
-          console.log(`[SYSTEM] Transformer ${t.transformer_id} marked OFFLINE (No telemetry for 60s)`);
-          io.emit('transformer_status', { transformer_id: t.transformer_id, status: 'offline' });
+          io.emit('transformer_status', { transformer_id: t.transformer_id, status: 'OFFLINE' });
         }
       }
 
-      for (let t of offlineTransformers) {
-        await processOfflineNotification(t, io);
-      }
-
-      const activeCount = await Transformer.countDocuments({ status: { $ne: 'offline' } });
+      const activeCount = await Transformer.countDocuments({ status: { $nin: ['OFFLINE', 'PENDING_IOT'] } });
       io.emit('system_status', {
         sockets: io.engine.clientsCount,
         activeTransformers: activeCount,
@@ -123,10 +185,10 @@ const startBackgroundTasks = () => {
       });
     } catch (err) {
       if (err.message && !err.message.includes('buffering timed out')) {
-        console.error('Offline detection error:', err.message);
+        console.error('Background tasks error:', err.message);
       }
     }
-  }, 10000);
+  }, 10000); // Check every 10 seconds
 };
 
 const startServer = async () => {
@@ -138,9 +200,13 @@ const startServer = async () => {
     await startInMemoryMongo();
   }
 
-  await seedAdmin();
   const { executeMigrations } = require('./database/migrations/runner');
   await executeMigrations();
+
+  const { seedDatabase } = require('./scripts/seedRoles');
+  await seedDatabase();
+  
+  await seedDefaultUsers();
   
   // Initialize internal services (Digital Twin Event Listeners)
   require('./modules/transformers/transformer.service');

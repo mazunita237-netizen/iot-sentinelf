@@ -62,6 +62,45 @@ const checkThresholds = async (data) => {
     }
   }
 
+  // Auto-resolve alerts if metrics have returned to normal
+  const resolvedTypes = [];
+  
+  if (temperature <= 80) {
+    const res = await Alert.updateMany(
+      { transformer_id, type: 'temperature', resolved: false },
+      { $set: { resolved: true } }
+    );
+    if (res.modifiedCount > 0) resolvedTypes.push('temperature');
+  }
+
+  if (current <= 8) {
+    const res = await Alert.updateMany(
+      { transformer_id, type: 'current', resolved: false },
+      { $set: { resolved: true } }
+    );
+    if (res.modifiedCount > 0) resolvedTypes.push('current');
+  }
+
+  if (oilLevel >= 30) {
+    const res = await Alert.updateMany(
+      { transformer_id, type: 'oilLevel', resolved: false },
+      { $set: { resolved: true } }
+    );
+    if (res.modifiedCount > 0) resolvedTypes.push('oilLevel');
+  }
+
+  if (voltage >= 11) {
+    const res = await Alert.updateMany(
+      { transformer_id, type: 'voltage', resolved: false },
+      { $set: { resolved: true } }
+    );
+    if (res.modifiedCount > 0) resolvedTypes.push('voltage');
+  }
+
+  if (resolvedTypes.length > 0 && alertIo) {
+    alertIo.emit('alerts_resolved', { transformer_id, resolvedTypes });
+  }
+
   return alerts;
 };
 

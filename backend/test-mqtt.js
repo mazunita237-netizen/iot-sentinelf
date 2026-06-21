@@ -16,12 +16,12 @@ client.on('connect', () => {
   console.log('Connected! Publishing mock Wokwi data...');
   const payload = {
     transformer_id: "TR001",
-    temperature: 45,
-    voltage: 15.2,
-    current: 4.8,
-    oilLevel: 60,
-    critical: false,
-    alarms: []
+    temperature: 22,
+    voltage: 0,
+    current: 0,
+    oilLevel: 0,
+    critical: true,
+    alarms: ["LOW_OIL", "LOW_VOLTAGE"]
   };
   
   client.publish('sentinel/transformers/TR001', JSON.stringify(payload), { qos: 1 }, (err) => {

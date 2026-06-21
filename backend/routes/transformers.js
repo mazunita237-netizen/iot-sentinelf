@@ -1,12 +1,12 @@
 const express = require('express');
 const router = express.Router();
 const Transformer = require('../models/Transformer');
-const { protect } = require('../middleware/auth');
+const { requireAuth, requirePermission } = require('../middleware/rbac');
 
 // @route   GET /api/transformers
 // @desc    Get all transformers
 // @access  Private
-router.get('/', protect, async (req, res) => {
+router.get('/', requireAuth, requirePermission('transformer:read'), async (req, res) => {
   try {
     const { region, status, search } = req.query;
     const query = {};
@@ -37,7 +37,7 @@ router.get('/', protect, async (req, res) => {
 // @route   POST /api/transformers
 // @desc    Add new transformer
 // @access  Private
-router.post('/', protect, async (req, res) => {
+router.post('/', requireAuth, requirePermission('transformer:create'), async (req, res) => {
   const { 
     transformer_id, 
     name, 
@@ -68,7 +68,7 @@ router.post('/', protect, async (req, res) => {
       transformer_id: transformer_id || `TRF-${Math.random().toString(36).substr(2, 8).toUpperCase()}`,
       name,
       location,
-      status: 'offline',
+      status: 'PENDING_IOT',
       healthScore: 100,
       capacity,
       voltageRating,
@@ -76,15 +76,10 @@ router.post('/', protect, async (req, res) => {
       temperatureThreshold,
       oilMonitoringEnabled,
       firmwareVersion,
-      mqttTopic
+      mqttTopic,
+      latitude: latitude ? parseFloat(latitude) : undefined,
+      longitude: longitude ? parseFloat(longitude) : undefined
     };
-
-    if (latitude && longitude) {
-      transformerData.geoLocation = {
-        type: 'Point',
-        coordinates: [parseFloat(longitude), parseFloat(latitude)]
-      };
-    }
 
     const transformer = new Transformer(transformerData);
 
@@ -99,7 +94,7 @@ router.post('/', protect, async (req, res) => {
 // @route   DELETE /api/transformers/:id
 // @desc    Delete transformer
 // @access  Private
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', requireAuth, requirePermission('transformer:delete'), async (req, res) => {
   try {
     const transformer = await Transformer.findById(req.params.id);
     if (!transformer) {
@@ -115,7 +110,7 @@ router.delete('/:id', protect, async (req, res) => {
 // @route   POST /api/transformers/ai/diagnostics
 // @desc    Perform simulated AI-driven diagnostics scan on a transformer
 // @access  Private
-router.post('/ai/diagnostics', protect, async (req, res) => {
+router.post('/ai/diagnostics', requireAuth, requirePermission('report:read'), async (req, res) => {
   const { transformer_id } = req.body;
   if (!transformer_id) {
     return res.status(400).json({ message: 'Transformer ID is required' });

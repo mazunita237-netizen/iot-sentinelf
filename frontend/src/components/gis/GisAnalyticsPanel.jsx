@@ -72,7 +72,7 @@ const GisAnalyticsPanel = ({ transformers, alerts, faultFreq }) => {
           <ShieldAlert size={12} className="text-brand-red" /> Critical Nodes
         </h3>
         <div className="flex items-center justify-between">
-          <span className="text-2xl font-display font-bold text-brand-red">{transformers.filter(t => t.status === 'FAULT').length}</span>
+          <span className="text-2xl font-display font-bold text-brand-red">{transformers.filter(t => ['fault', 'critical'].includes(t.status?.toLowerCase())).length}</span>
           <div className="text-[9px] font-mono text-brand-red bg-brand-red/10 px-2 py-1 rounded animate-pulse">ACTION REQUIRED</div>
         </div>
       </div>

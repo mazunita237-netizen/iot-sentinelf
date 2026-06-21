@@ -8,19 +8,21 @@ import {
   HardDrive, X, ArrowUpRight, Map, Loader2
 } from 'lucide-react';
 import { SocketContext } from '../context/SocketContext';
+import { RBACContext } from '../context/RBACContext';
 import DBScalingModal from './dashboard/DBScalingModal';
 import axios from 'axios';
 import { API_URL } from '../config';
 
 const navItems = [
-  { name: 'Dashboard', path: '/', icon: LayoutDashboard },
-  { name: 'Transformers', path: '/transformers', icon: Server },
-  { name: 'Alerts', path: '/alerts', icon: Bell },
-  { name: 'Analytics', path: '/analytics', icon: Activity },
-  { name: 'GIS Map', path: '/gis-map', icon: Map, badge: 'NEW' },
-  { name: 'AI Maintenance', path: '/ai-maintenance', icon: BrainCircuit },
-  { name: 'MQTT Status', path: '/mqtt-status', icon: Wifi },
-  { name: 'Settings', path: '/settings', icon: Settings },
+  { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+  { name: 'Transformers', path: '/dashboard/transformers', icon: Server, permission: 'transformer:read' },
+  { name: 'Alerts', path: '/dashboard/alerts', icon: Bell },
+  { name: 'Analytics', path: '/dashboard/analytics', icon: Activity, permission: 'report:read' },
+  { name: 'GIS Map', path: '/dashboard/gis-map', icon: Map, permission: 'transformer:read' },
+  { name: 'Asset Management', path: '/dashboard/devices', icon: HardDrive, badge: 'NEW', permission: 'device:read' },
+  { name: 'AI Maintenance', path: '/dashboard/ai-maintenance', icon: BrainCircuit, permission: 'transformer:read' },
+  { name: 'MQTT Status', path: '/dashboard/mqtt-status', icon: Wifi, roles: ['super_admin', 'admin', 'operator'] },
+  { name: 'Settings', path: '/dashboard/settings', icon: Settings, roles: ['super_admin', 'admin'] },
 ];
 
 const Sidebar = () => {
@@ -33,6 +35,7 @@ const Sidebar = () => {
   const [dismissed, setDismissed] = useState(false);
   const [dbMetrics, setDbMetrics] = useState({ utilizationPercent: 0, status: 'NORMAL' });
   const socket = useContext(SocketContext);
+  const { hasPermission, hasRole } = useContext(RBACContext);
 
   // Listen to DB Metrics globally
   useEffect(() => {
@@ -82,11 +85,11 @@ const Sidebar = () => {
       <motion.aside
         initial={{ x: -20, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
-        className={`relative z-50 h-screen flex-shrink-0 flex flex-col bg-brand-panel/95 backdrop-blur-xl border-r border-brand-border/80 transition-all duration-300 ${
+        className={`relative z-50 h-screen flex-shrink-0 flex flex-col bg-brand-panel/95 backdrop-blur-xl border-r border-brand-border/10 transition-all duration-300 ${
           mobileOpen ? 'absolute inset-y-0 left-0 w-64 shadow-2xl' : 'w-16 md:w-20 lg:w-64'
         } ${collapsed && !mobileOpen ? '!w-16 md:!w-20' : ''}`}
       >
-      <div className={`flex items-center gap-3 px-5 h-16 border-b border-brand-border/60 ${(collapsed || !mobileOpen) ? 'lg:justify-start justify-center px-0 lg:px-5' : ''} ${collapsed && !mobileOpen ? '!justify-center !px-0' : ''}`}>
+      <div className={`flex items-center gap-3 px-5 h-16 border-b border-brand-border/10 ${(collapsed || !mobileOpen) ? 'lg:justify-start justify-center px-0 lg:px-5' : ''} ${collapsed && !mobileOpen ? '!justify-center !px-0' : ''}`}>
         <div className="relative flex-shrink-0">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-purple to-brand-purple-light flex items-center justify-center shadow-neon-purple-sm">
             <Activity size={20} className="text-white" />
@@ -104,11 +107,15 @@ const Sidebar = () => {
 
       {/* Navigation */}
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto overflow-x-hidden">
-        {navItems.map((item, i) => (
+        {navItems.filter(item => {
+          if (item.permission && !hasPermission(item.permission)) return false;
+          if (item.roles && !hasRole(item.roles)) return false;
+          return true;
+        }).map((item, i) => (
           <NavLink
             key={item.name}
             to={item.path}
-            end={item.path === '/'}
+            end={item.path === '/dashboard'}
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group relative ${(collapsed || !mobileOpen) ? 'lg:justify-start justify-center px-0 lg:px-3' : ''} ${collapsed && !mobileOpen ? '!justify-center !px-0' : ''} ${
                 isActive
@@ -149,7 +156,7 @@ const Sidebar = () => {
       {/* Storage Card */}
       {(!collapsed || mobileOpen) && !dismissed && (
         <div className={`px-3 py-3 ${!mobileOpen ? 'hidden lg:block' : 'block'}`}>
-          <div className="bg-brand-bg/60 border border-brand-border/50 rounded-xl p-4">
+          <div className="bg-brand-panel/30 border border-white/5 backdrop-blur-md shadow-sm rounded-xl p-4">
             <div className="flex items-center gap-2 mb-3">
               <HardDrive size={14} className="text-brand-purple" />
               <span className="text-xs font-semibold text-brand-text tracking-wider uppercase">SCADA DB Capacity</span>
@@ -189,7 +196,7 @@ const Sidebar = () => {
       </button>
 
       {/* Logout */}
-      <div className="px-3 py-3 border-t border-brand-border/60 mt-auto">
+      <div className="px-3 py-3 border-t border-brand-border/10 mt-auto">
         <button
           onClick={logout}
           className={`flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-brand-text-muted hover:text-brand-red hover:bg-brand-red/5 transition-all ${(collapsed || !mobileOpen) ? 'lg:justify-start justify-center' : ''} ${collapsed && !mobileOpen ? '!justify-center' : ''}`}

@@ -29,7 +29,9 @@ const initMqtt = (io) => { // io is passed if we want to bind it later or we can
       'grid/system/broadcast',
       'transformers/+/telemetry',
       'transformers/+/alerts',
-      'sentinel/transformers/+'
+      'sentinel/transformers/+',
+      'sentinel/devices/+/telemetry',
+      'sentinel/devices/+/alerts'
     ];
 
     mqttClient.subscribe(topics, (err) => {
@@ -121,6 +123,31 @@ const initMqtt = (io) => { // io is passed if we want to bind it later or we can
         // If there are alerts, emit them too
         if (payload.alarms && payload.alarms.length > 0) {
            eventBus.emit(SYSTEM_EVENTS.MQTT_ALERT_RECEIVED, eventData);
+        }
+      } else if (parts[0] === 'sentinel' && parts[1] === 'devices' && parts.length === 4) {
+        // sentinel/devices/{deviceId}/{type}
+        const deviceId = parts[2];
+        const messageType = parts[3];
+        const transformerCode = payload.assignedTransformer || payload.transformer_id;
+
+        if (!transformerCode) {
+           console.warn(`[MQTT] Dropping telemetry for ${deviceId} - No transformer assigned.`);
+           return;
+        }
+        
+        const eventData = {
+          region: 'Unknown',
+          substation: 'Unknown',
+          transformerCode,
+          payload,
+          timestamp: new Date()
+        };
+        
+        if (messageType === 'telemetry') {
+          console.log(`\n[1] MQTT RECEIVED (ESP32): topic=${topic} | payload=`, payload);
+          eventBus.emit(SYSTEM_EVENTS.MQTT_TELEMETRY_RECEIVED, eventData);
+        } else if (messageType === 'alerts') {
+          eventBus.emit(SYSTEM_EVENTS.MQTT_ALERT_RECEIVED, eventData);
         }
       } else if (topic === 'grid/system/broadcast') {
         console.log('[MQTT] System Broadcast received:', payload);

@@ -1,65 +1,28 @@
 const mongoose = require('mongoose');
 
 const transformerSchema = new mongoose.Schema({
-  transformer_id: {
-    type: String,
-    required: true,
-    unique: true,
+  transformer_id: { type: String, required: true, unique: true }, // Legacy ID support
+  transformerCode: { type: String, unique: true },
+  name: { type: String, required: true }, // Or transformerName
+  capacityKVA: { type: Number },
+  latitude: { type: Number },
+  longitude: { type: Number },
+  feeder: { type: String },
+  substation: { type: String },
+  region: { type: String, default: 'Unknown' },
+  installationDate: { type: Date },
+  status: { 
+    type: String, 
+    enum: ['PENDING_IOT', 'ACTIVE', 'OFFLINE', 'FAULT', 'WARNING', 'CRITICAL'],
+    default: 'PENDING_IOT' 
   },
-  name: {
-    type: String,
-    required: true,
-    unique: true,
-  },
-  location: {
-    type: String,
-    default: 'Unknown',
-  },
-  region: {
-    type: String,
-    enum: ['Centre', 'Littoral', 'North', 'Far North', 'South', 'East', 'West', 'North West', 'South West', 'Adamawa', 'Unknown'],
-    default: 'Unknown'
-  },
-  geoLocation: {
-    type: {
-      type: String,
-      enum: ['Point'],
-      default: 'Point'
-    },
-    coordinates: {
-      type: [Number], // [longitude, latitude]
-      default: [11.5021, 3.8480]
-    }
-  },
-  status: {
-    type: String,
-    enum: ['online', 'offline', 'warning', 'critical', 'pending'],
-    default: 'offline',
-  },
-  lastActive: {
-    type: Date,
-    default: Date.now,
-  },
-  lastMaintenanceDate: {
-    type: Date,
-    default: Date.now
-  },
-  statusHistory: [{
-    status: String,
-    timestamp: { type: Date, default: Date.now },
-    reason: String
-  }],
-  healthScore: {
-    type: Number,
-    default: 100,
-  },
-  capacity: { type: Number },
-  voltageRating: { type: String },
-  currentThreshold: { type: Number },
-  temperatureThreshold: { type: Number },
-  oilMonitoringEnabled: { type: Boolean, default: false },
-  firmwareVersion: { type: String },
-  mqttTopic: { type: String },
+  assignedDeviceId: { type: String, default: null },
+  
+  // Legacy / Contextual fields preserved for existing dashboard features
+  location: { type: String, default: 'Unknown' },
+  healthScore: { type: Number, default: 100 },
+  lastActive: { type: Date },
+  lastMaintenanceDate: { type: Date },
   aiReady: {
     anomalyDetectionReady: { type: Boolean, default: true },
     predictiveMaintenanceEnabled: { type: Boolean, default: false },

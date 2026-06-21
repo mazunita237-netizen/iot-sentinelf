@@ -9,11 +9,13 @@ const ITEMS_PER_PAGE = 5;
 const StatusBadge = ({ status }) => {
   const map = {
     online: { color: 'badge-green', label: 'Online' },
+    active: { color: 'badge-green', label: 'Online' },
     warning: { color: 'badge-orange', label: 'Warning' },
     critical: { color: 'badge-red', label: 'Critical' },
+    fault: { color: 'badge-red', label: 'Critical' },
     offline: { color: 'badge-red', label: 'Offline' },
   };
-  const s = map[status] || map.offline;
+  const s = map[status?.toLowerCase()] || map.offline;
   return <span className={`badge ${s.color}`}>{s.label}</span>;
 };
 
@@ -128,7 +130,7 @@ const TransformerStatusTable = ({ transformers }) => {
                   className="border-b border-brand-border/20 hover:bg-brand-purple/5 transition-colors group"
                 >
                   <td className="px-4 py-3">
-                    <Link to={`/transformers/${t.transformer_id}`} className="flex flex-col group">
+                    <Link to={`/dashboard/transformers/${t.transformer_id}`} className="flex flex-col group">
                       <span className="text-sm font-mono font-bold text-brand-purple group-hover:text-brand-purple-light transition-colors">
                         {t.name || t.transformer_id}
                       </span>
@@ -161,7 +163,7 @@ const TransformerStatusTable = ({ transformers }) => {
                   <td className="px-4 py-3"><StatusBadge status={t.status} /></td>
                   <td className="px-4 py-3">
                     <Link
-                      to={`/transformers/${t.transformer_id}`}
+                      to={`/dashboard/transformers/${t.transformer_id}`}
                       className="text-[10px] font-mono font-semibold text-brand-text-muted hover:text-brand-purple border border-brand-border/60 hover:border-brand-purple/30 px-3 py-1 rounded-lg transition-all"
                     >
                       View

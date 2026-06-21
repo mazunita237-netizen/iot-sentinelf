@@ -68,7 +68,7 @@ const Alerts = () => {
                     {alert.severity}
                   </td>
                   <td className="p-4 font-bold text-white hover:text-scada-green transition-colors">
-                    <Link to={`/transformers/${alert.transformer_id}`}>{alert.transformer_id}</Link>
+                    <Link to={`/dashboard/transformers/${alert.transformer_id}`}>{alert.transformer_id}</Link>
                   </td>
                   <td className="p-4 text-scada-text-muted uppercase">{alert.type}</td>
                   <td className="p-4 text-white">{alert.message}</td>

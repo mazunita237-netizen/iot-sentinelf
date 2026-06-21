@@ -25,7 +25,7 @@ ChartJS.register(
   Filler
 );
 
-const Chart = ({ data, label, colorHex, unit }) => {
+const Chart = ({ data, label, colorHex, unit, dateFormat = 'HH:mm:ss' }) => {
   const { theme } = useTheme();
   const [resolvedColors, setResolvedColors] = useState({
     seriesColor: '#7c3aed',
@@ -57,7 +57,7 @@ const Chart = ({ data, label, colorHex, unit }) => {
   }, [theme, colorHex]);
 
   const chartData = {
-    labels: data.map(d => format(new Date(d.timestamp), 'HH:mm:ss')),
+    labels: data.map(d => format(new Date(d.timestamp), dateFormat)),
     datasets: [
       {
         label: `${label} (${unit})`,

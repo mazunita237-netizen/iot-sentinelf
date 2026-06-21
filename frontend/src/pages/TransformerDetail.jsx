@@ -1,26 +1,43 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { SocketContext } from '../context/SocketContext';
 import { AppContext } from '../context/AppContext';
-import { ArrowLeft, Thermometer, Zap, Activity, Droplet, Download, Loader2 } from 'lucide-react';
+import { ArrowLeft, Thermometer, Zap, Activity, Droplet, Download, Loader2, Trash2 } from 'lucide-react';
 import Chart from '../components/Chart';
 import TelemetryCard from '../components/TelemetryCard';
 import { API_URL } from '../config';
 import SEO from '../components/SEO';
+import Can from '../components/guards/Can';
+import { ModeContext } from '../context/ModeContext';
 
 const TransformerDetail = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [telemetry, setTelemetry] = useState([]);
   const [currentData, setCurrentData] = useState(null);
   const socket = useContext(SocketContext);
-  const { transformers } = useContext(AppContext);
+  const { transformers, simulatedTelemetry } = useContext(AppContext);
+  const { isSimulation } = useContext(ModeContext);
   const transformer = transformers.find(t => t.transformer_id === id);
 
   useEffect(() => {
     const fetchData = async () => {
       const token = localStorage.getItem('token');
       try {
+        if (isSimulation) {
+          const simHistory = simulatedTelemetry[id] || [];
+          setTelemetry(simHistory);
+          if (simHistory.length > 0) {
+            setCurrentData(simHistory[simHistory.length - 1]);
+          } else if (transformer?.currentTelemetry) {
+            setCurrentData(transformer.currentTelemetry);
+          } else {
+            setCurrentData({ temperature: 0, voltage: 0, current: 0, oilLevel: 0 });
+          }
+          return;
+        }
+
         const telemRes = await axios.get(`${API_URL}/api/v1/telemetry/${id}?limit=50`, {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -42,7 +59,14 @@ const TransformerDetail = () => {
     if (transformer) {
       fetchData();
     }
-  }, [id, transformer]);
+  }, [id, transformer, isSimulation]);
+
+  // Keep simulated telemetry updated in real-time
+  useEffect(() => {
+    if (isSimulation && simulatedTelemetry[id]) {
+      setTelemetry(simulatedTelemetry[id]);
+    }
+  }, [simulatedTelemetry, id, isSimulation]);
 
   useEffect(() => {
     if (socket) {
@@ -64,6 +88,32 @@ const TransformerDetail = () => {
   const [isExporting, setIsExporting] = useState(false);
 
   const handleExport = async () => {
+    if (isSimulation) {
+      // In simulation mode, we export the simulated telemetry directly
+      try {
+        setIsExporting(true);
+        if (telemetry.length === 0) throw new Error("No data to export");
+        
+        let csvContent = "data:text/csv;charset=utf-8,";
+        csvContent += "timestamp,temperature,voltage,current,oilLevel\n";
+        telemetry.forEach(row => {
+          csvContent += `${row.timestamp},${row.temperature},${row.voltage},${row.current},${row.oilLevel}\n`;
+        });
+        
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement('a');
+        link.setAttribute('href', encodedUri);
+        link.setAttribute('download', `SIMULATED_Telemetry_${id}_${new Date().toISOString().split('T')[0]}.csv`);
+        document.body.appendChild(link);
+        link.click();
+      } catch (err) {
+        alert('Failed to generate simulation export.');
+      } finally {
+        setIsExporting(false);
+      }
+      return;
+    }
+
     const token = localStorage.getItem('token');
     try {
       setIsExporting(true);
@@ -89,6 +139,25 @@ const TransformerDetail = () => {
     }
   };
 
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDelete = async () => {
+    if (!window.confirm(`Are you sure you want to permanently delete transformer ${id}?`)) return;
+    try {
+      setIsDeleting(true);
+      const token = localStorage.getItem('token');
+      await axios.delete(`${API_URL}/api/v1/transformers/${transformer._id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      window.dispatchEvent(new Event('refresh_transformers'));
+      navigate('/dashboard/transformers');
+    } catch (error) {
+      console.error('Failed to delete transformer', error);
+      alert('Failed to delete transformer. Please check permissions.');
+      setIsDeleting(false);
+    }
+  };
+
   if (!transformer || !currentData) {
     return <div className="text-white text-center py-20 animate-pulse font-mono">LOADING TELEMETRY STREAM...</div>;
   }
@@ -106,31 +175,43 @@ const TransformerDetail = () => {
       />
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-4">
-          <Link to="/" className="p-2 bg-scada-panel hover:bg-scada-border rounded-lg text-scada-text-muted transition-colors">
+          <Link to="/dashboard" className="p-2 bg-scada-panel hover:bg-scada-border rounded-lg text-scada-text-muted transition-colors">
             <ArrowLeft size={20} />
           </Link>
           <div>
             <h1 className="text-3xl font-bold tracking-widest text-white flex items-center gap-3">
               UNIT: {id}
               <span className={`text-sm px-3 py-1 rounded-full font-bold tracking-normal ${
-                transformer.status === 'online' ? 'bg-scada-green/20 text-scada-green border border-scada-green' :
-                transformer.status === 'warning' ? 'bg-scada-yellow/20 text-scada-yellow border border-scada-yellow' :
+                ['online', 'active'].includes(transformer.status?.toLowerCase()) ? 'bg-scada-green/20 text-scada-green border border-scada-green' :
+                transformer.status?.toLowerCase() === 'warning' ? 'bg-scada-yellow/20 text-scada-yellow border border-scada-yellow' :
                 'bg-scada-red/20 text-scada-red border border-scada-red'
               }`}>
-                {transformer.status.toUpperCase()}
+                {transformer.status?.toUpperCase()}
               </span>
             </h1>
             <p className="text-scada-text-muted mt-1 font-mono">LOCATION: {transformer.location.toUpperCase()} | HEALTH: {transformer.healthScore}%</p>
           </div>
         </div>
-        <button 
-          onClick={handleExport}
-          disabled={isExporting}
-          className="flex items-center gap-2 px-4 py-2 bg-scada-panel border border-scada-border hover:border-scada-green hover:text-scada-green rounded-lg transition-colors font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {isExporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-          {isExporting ? 'GENERATING...' : 'EXPORT CSV'}
-        </button>
+        <div className="flex items-center gap-3">
+          <Can permission="transformer:delete">
+            <button 
+              onClick={handleDelete}
+              disabled={isDeleting}
+              className="flex items-center gap-2 px-4 py-2 bg-brand-red/10 border border-brand-red/30 hover:bg-brand-red/20 text-brand-red rounded-lg transition-colors font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isDeleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+              {isDeleting ? 'DELETING...' : 'DELETE'}
+            </button>
+          </Can>
+          <button 
+            onClick={handleExport}
+            disabled={isExporting}
+            className="flex items-center gap-2 px-4 py-2 bg-scada-panel border border-scada-border hover:border-scada-green hover:text-scada-green rounded-lg transition-colors font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isExporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+            {isExporting ? 'GENERATING...' : 'EXPORT CSV'}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

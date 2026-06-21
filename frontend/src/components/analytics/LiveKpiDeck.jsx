@@ -1,33 +1,69 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AppContext } from '../../context/AppContext';
 import { Thermometer, Zap, Activity, Droplet } from 'lucide-react';
-import { ResponsiveContainer, LineChart, Line } from 'recharts';
 
-const Sparkline = ({ data, dataKey, color }) => (
-  <div className="h-12 w-24">
-    <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={data}>
-        <Line type="monotone" dataKey={dataKey} stroke={color} strokeWidth={2} dot={false} isAnimationActive={false} />
-      </LineChart>
-    </ResponsiveContainer>
-  </div>
-);
-
-const KpiCard = ({ title, value, unit, icon: Icon, color, sparklineData, dataKey }) => (
-  <div className={`glass-card p-5 border-l-4 ${color}`}>
-    <div className="flex justify-between items-start">
-      <div>
-        <div className="flex items-center gap-2 text-brand-text-muted font-mono text-[10px] uppercase tracking-wider mb-2">
-          <Icon size={14} /> {title}
-        </div>
-        <div className="text-3xl font-display font-bold text-brand-text">
-          {value} <span className="text-sm text-brand-text-muted">{unit}</span>
-        </div>
+const Sparkline = ({ data, dataKey, color }) => {
+  if (!data || data.length < 2) {
+    return (
+      <div className="h-12 w-24 flex items-center justify-center text-[10px] text-brand-text-muted font-mono">
+        NO DATA
       </div>
-      <Sparkline data={sparklineData} dataKey={dataKey} color={color.replace('border-l-brand-', 'var(--brand-')} />
+    );
+  }
+
+  const values = data.map(d => Number(d[dataKey]) || 0);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+
+  const width = 96;
+  const height = 48;
+  const padding = 2;
+
+  const points = values.map((val, idx) => {
+    const x = padding + (idx / (values.length - 1)) * (width - 2 * padding);
+    const y = padding + (1 - (val - min) / range) * (height - 2 * padding);
+    return `${x},${y}`;
+  }).join(' ');
+
+  return (
+    <div className="h-12 w-24">
+      <svg width={width} height={height} className="overflow-visible">
+        <polyline
+          fill="none"
+          stroke={color}
+          strokeWidth="2"
+          points={points}
+        />
+      </svg>
     </div>
-  </div>
-);
+  );
+};
+
+const KpiCard = ({ title, value, unit, icon: Icon, color, sparklineData, dataKey }) => {
+  const colorMap = {
+    'border-l-brand-orange': '#f97316',
+    'border-l-brand-purple': '#8b5cf6',
+    'border-l-brand-blue': '#3b82f6',
+    'border-l-brand-green': '#22c55e'
+  };
+
+  return (
+    <div className={`glass-card p-5 border-l-4 ${color}`}>
+      <div className="flex justify-between items-start">
+        <div>
+          <div className="flex items-center gap-2 text-brand-text-muted font-mono text-[10px] uppercase tracking-wider mb-2">
+            <Icon size={14} /> {title}
+          </div>
+          <div className="text-3xl font-display font-bold text-brand-text">
+            {value} <span className="text-sm text-brand-text-muted">{unit}</span>
+          </div>
+        </div>
+        <Sparkline data={sparklineData} dataKey={dataKey} color={colorMap[color] || '#7c3aed'} />
+      </div>
+    </div>
+  );
+};
 
 const LiveKpiDeck = () => {
   const { transformers } = useContext(AppContext);

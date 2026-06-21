@@ -32,10 +32,16 @@ const createIcon = (color) => {
 };
 
 const icons = {
-  ONLINE: createIcon('#22c55e'),   // brand-green
-  WARNING: createIcon('#f59e0b'),  // brand-orange
-  FAULT: createIcon('#ef4444'),    // brand-red
-  OFFLINE: createIcon('#94a3b8')   // brand-text-muted
+  ONLINE: createIcon('#22c55e'),     // brand-green
+  ACTIVE: createIcon('#22c55e'),     // brand-green
+  WARNING: createIcon('#f59e0b'),    // brand-orange
+  FAULT: createIcon('#ef4444'),      // brand-red
+  CRITICAL: createIcon('#ef4444'),   // brand-red
+  SIMULATION: createIcon('#eab308'), // brand-yellow
+  OFFLINE: createIcon('#94a3b8'),    // gray
+  UNASSIGNED: createIcon('#475569'), // darker gray
+  PENDING_IOT: createIcon('#475569'),// darker gray for no device
+  GPS_MISMATCH: createIcon('#3b82f6')// blue
 };
 
 const createClusterCustomIcon = function (cluster) {
@@ -263,9 +269,9 @@ const GisMapDashboard = () => {
                           <span className="font-display font-bold text-sm text-gray-100">{t.name}</span>
                         </div>
                         <span className={`px-2 py-0.5 rounded-sm uppercase tracking-wider text-[10px] font-bold ${
-                          t.status === 'online' ? 'bg-brand-green/20 text-brand-green' :
-                          t.status === 'fault' || t.status === 'critical' ? 'bg-brand-red/20 text-brand-red' :
-                          t.status === 'warning' ? 'bg-brand-orange/20 text-brand-orange' : 'bg-brand-text-muted/20 text-brand-text-muted'
+                          ['online', 'active'].includes(t.status?.toLowerCase()) ? 'bg-brand-green/20 text-brand-green' :
+                          ['fault', 'critical'].includes(t.status?.toLowerCase()) ? 'bg-brand-red/20 text-brand-red' :
+                          t.status?.toLowerCase() === 'warning' ? 'bg-brand-orange/20 text-brand-orange' : 'bg-brand-text-muted/20 text-brand-text-muted'
                         }`}>{t.status}</span>
                       </div>
 
@@ -302,19 +308,28 @@ const GisMapDashboard = () => {
                         <div className="flex justify-between items-center">
                           <span className="text-brand-text-muted text-[10px] uppercase">Active Alerts</span>
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            t.status === 'fault' ? 'bg-brand-red text-white' : 'bg-brand-panel text-brand-text-muted'
+                            ['fault', 'critical'].includes(t.status?.toLowerCase()) ? 'bg-brand-red text-white' : 'bg-brand-panel text-brand-text-muted'
                           }`}>
-                            {t.status === 'fault' || t.status === 'critical' ? '1 Critical' : '0 Alerts'}
+                            {['fault', 'critical'].includes(t.status?.toLowerCase()) ? '1 Critical' : '0 Alerts'}
                           </span>
                         </div>
                       </div>
 
-                      <button 
-                        onClick={() => navigate(`/transformers/${t.transformer_id}`)}
-                        className="w-full py-2.5 bg-brand-purple hover:bg-brand-purple-light text-white font-bold tracking-wider rounded transition-colors flex items-center justify-center gap-2"
-                      >
-                        View Full Analytics
-                      </button>
+                      {t.status === 'PENDING_IOT' ? (
+                        <button 
+                          onClick={() => navigate('/dashboard/devices')}
+                          className="w-full py-2.5 bg-brand-bg hover:bg-brand-panel border border-brand-border text-brand-purple font-bold tracking-wider rounded transition-colors flex items-center justify-center gap-2"
+                        >
+                          [ Attach IoT Device ]
+                        </button>
+                      ) : (
+                        <button 
+                          onClick={() => navigate(`/dashboard/transformers/${t.transformer_id}`)}
+                          className="w-full py-2.5 bg-brand-purple hover:bg-brand-purple-light text-white font-bold tracking-wider rounded transition-colors flex items-center justify-center gap-2"
+                        >
+                          View Full Analytics
+                        </button>
+                      )}
                     </div>
                   </Popup>
                 </Marker>
