@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Device = require('../models/Device');
 const Transformer = require('../models/Transformer');
-const { getMqttClient } = require('../services/mqttService');
+const { getMqttClient } = require('../modules/mqtt/mqttManager');
 const { requireAuth, requirePermission } = require('../middleware/rbac');
 
 // @route   GET /api/v1/devices
@@ -33,18 +33,30 @@ router.post('/:id/command', requireAuth, requirePermission('device:control'), as
       payload.transformerId = transformerId;
       
       // Update backend state directly so UI doesn't have to wait solely for telemetry
-      await Device.findOneAndUpdate({ deviceId }, { assignedTransformer: transformerId, status: 'ACTIVE' });
-      await Transformer.findOneAndUpdate({ transformer_id: transformerId }, { deviceId });
+      await Device.findOneAndUpdate({ deviceId }, { 
+        assignedTransformer: transformerId, 
+        activationStatus: 'ACTIVE',
+        assignmentStatus: 'ASSIGNED'
+      });
+      await Transformer.findOneAndUpdate({ transformer_id: transformerId }, { assignedDeviceId: deviceId });
     } else if (command === 'UNASSIGN') {
       const dev = await Device.findOne({ deviceId });
       if (dev && dev.assignedTransformer !== 'null') {
-        await Transformer.findOneAndUpdate({ transformer_id: dev.assignedTransformer }, { deviceId: 'null' });
+        await Transformer.findOneAndUpdate({ transformer_id: dev.assignedTransformer }, { assignedDeviceId: 'null' });
       }
-      await Device.findOneAndUpdate({ deviceId }, { assignedTransformer: 'null', status: 'UNASSIGNED' });
+      await Device.findOneAndUpdate({ deviceId }, { 
+        assignedTransformer: 'null', 
+        activationStatus: 'INACTIVE',
+        assignmentStatus: 'UNASSIGNED'
+      });
     } else if (command === 'ENABLE_SIMULATION' || command === 'FORCE_SIMULATION') {
-      await Device.findOneAndUpdate({ deviceId }, { mode: 'SIMULATION', status: 'SIMULATION' });
+      await Device.findOneAndUpdate({ deviceId }, { 
+        activationStatus: 'SIMULATION'
+      });
     } else if (command === 'DISABLE_SIMULATION') {
-      await Device.findOneAndUpdate({ deviceId }, { mode: 'LIVE', status: 'ACTIVE' });
+      await Device.findOneAndUpdate({ deviceId }, { 
+        activationStatus: 'ACTIVE'
+      });
     }
 
     const mqttClient = getMqttClient();

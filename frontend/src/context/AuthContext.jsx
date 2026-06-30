@@ -33,10 +33,17 @@ export const AuthProvider = ({ children }) => {
         console.warn('[AUTH] Token is already expired.');
         logout();
       } else {
+        // setTimeout max delay is 2147483647 ms (approx 24.8 days) to avoid integer overflow
+        const delay = Math.min(timeRemaining, 2147483647);
         const timer = setTimeout(() => {
-          console.log('[AUTH] Token expired, performing silent logout.');
-          logout();
-        }, timeRemaining);
+          const currentRemaining = expTimeMs - Date.now();
+          if (currentRemaining > 0) {
+            scheduleAutoLogout(token);
+          } else {
+            console.log('[AUTH] Token expired, performing silent logout.');
+            logout();
+          }
+        }, delay);
         setLogoutTimer(timer);
       }
     } catch (e) {

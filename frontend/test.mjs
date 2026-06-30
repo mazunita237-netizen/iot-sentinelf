@@ -17,10 +17,10 @@ import puppeteer from 'puppeteer';
   await page.waitForSelector('input[type="email"]');
   await page.type('input[type="email"]', 'admin@iot-sentinel.com');
   await page.type('input[type="password"]', 'Admin123!');
-  await page.click('button');
+  await page.click('button[type="submit"]');
   
   console.log('Waiting for crash...');
-  await new Promise(r => setTimeout(r, 5000));
-  
+  await new Promise(r => setTimeout(r, 20000));
+  await page.screenshot({ path: 'test_dashboard.png' });
   await browser.close();
 })();

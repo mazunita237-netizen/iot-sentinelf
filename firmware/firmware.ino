@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+#define MQTT_MAX_PACKET_SIZE 512
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <OneWire.h>
@@ -391,6 +392,7 @@ void MqttManager::connectMqtt() {
     Serial.println(MQTT_BROKER);
     
     wifiClient.setInsecure();
+    client.setBufferSize(512);
     client.setServer(MQTT_BROKER, MQTT_PORT);
     client.setCallback(mqttCallback);
     

@@ -31,7 +31,9 @@ const initMqtt = (io) => { // io is passed if we want to bind it later or we can
       'transformers/+/alerts',
       'sentinel/transformers/+',
       'sentinel/devices/+/telemetry',
-      'sentinel/devices/+/alerts'
+      'sentinel/devices/+/alerts',
+      'sentinel/devices/+/heartbeat',
+      'sentinel/devices/+/status'
     ];
 
     mqttClient.subscribe(topics, (err) => {
@@ -128,10 +130,44 @@ const initMqtt = (io) => { // io is passed if we want to bind it later or we can
         // sentinel/devices/{deviceId}/{type}
         const deviceId = parts[2];
         const messageType = parts[3];
+
+        if (messageType === 'heartbeat') {
+          const Device = require('../../models/Device');
+          const Heartbeat = require('../../models/Heartbeat');
+          const dev = await Device.findOneAndUpdate(
+            { deviceId },
+            {
+              $set: {
+                assignmentStatus: (payload.assignment === 'null' || !payload.assignment) ? 'UNASSIGNED' : 'ASSIGNED',
+                wifi: payload.wifi,
+                mqtt: payload.mqtt,
+                batteryLevel: payload.battery || 100,
+                signalStrength: payload.signal || -60,
+                activationStatus: (payload.assignment === 'null' || !payload.assignment) ? 'INACTIVE' : (payload.mode === 'SIMULATION' ? 'SIMULATION' : 'ACTIVE'),
+                assignedTransformer: payload.assignment || 'null',
+                firmwareVersion: payload.firmware || '1.0.0',
+                uptime: payload.uptime,
+                lastSeen: new Date()
+              }
+            },
+            { upsert: true, new: true }
+          );
+          
+          await new Heartbeat({
+            deviceId,
+            online: payload.wifi && payload.mqtt,
+            battery: payload.battery || 100,
+            signal: payload.signal || -60
+          }).save();
+
+          io.emit('device_update', dev);
+          return;
+        }
+
         const transformerCode = payload.assignedTransformer || payload.transformer_id;
 
         if (!transformerCode) {
-           console.warn(`[MQTT] Dropping telemetry for ${deviceId} - No transformer assigned.`);
+           console.warn(`[MQTT] Dropping message for ${deviceId} - No transformer assigned.`);
            return;
         }
         
@@ -140,7 +176,8 @@ const initMqtt = (io) => { // io is passed if we want to bind it later or we can
           substation: 'Unknown',
           transformerCode,
           payload,
-          timestamp: new Date()
+          timestamp: new Date(),
+          deviceId
         };
         
         if (messageType === 'telemetry') {
@@ -159,5 +196,6 @@ const initMqtt = (io) => { // io is passed if we want to bind it later or we can
 };
 
 const getRecentMqttMessages = () => recentMqttMessages;
+const getMqttClient = () => mqttClient;
 
-module.exports = { initMqtt, getRecentMqttMessages };
+module.exports = { initMqtt, getRecentMqttMessages, getMqttClient };

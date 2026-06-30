@@ -3,7 +3,7 @@ const router = express.Router();
 const Transformer = require('../models/Transformer');
 const Device = require('../models/Device');
 const DeviceAssignment = require('../models/DeviceAssignment');
-const { getMqttClient } = require('../services/mqttService');
+const { getMqttClient } = require('../modules/mqtt/mqttManager');
 const { requireAuth, requirePermission } = require('../middleware/rbac');
 
 // @route   GET /api/v1/assets/transformers

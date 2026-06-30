@@ -59,10 +59,10 @@ const HeroScadaVisual = () => {
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[350px] bg-cyan-500/5 rounded-full blur-[120px] pointer-events-none z-0" />
       
       {/* Laptop / SCADA Monitor Container */}
-      <div className="w-full bg-[#080c16]/90 border border-white/10 rounded-2xl shadow-2xl flex overflow-hidden relative z-10 items-stretch" style={{ minHeight: '440px' }}>
+      <div className="w-full bg-[#080c16]/90 border border-white/10 rounded-2xl shadow-2xl flex flex-row-reverse overflow-hidden relative z-10 items-stretch" style={{ minHeight: '440px' }}>
         
-        {/* 1. Left Sidebar */}
-        <div className="w-14 bg-[#0a0f1d] border-r border-[#151c2e] flex flex-col justify-between py-4 items-center flex-shrink-0">
+        {/* 1. Right Sidebar */}
+        <div className="w-14 bg-[#0a0f1d] border-l border-[#151c2e] flex flex-col justify-between py-4 items-center flex-shrink-0">
           <div className="flex flex-col items-center gap-6 w-full">
             {/* Active Dashboard Icon */}
             <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.2)]">
@@ -101,9 +101,13 @@ const HeroScadaVisual = () => {
           {/* Main Header */}
           <div className="flex justify-between items-center border-b border-[#151c2e] pb-3 mb-3">
             <div className="text-left">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-xs sm:text-sm font-extrabold text-white tracking-wide">Transformer T-01</h3>
                 <span className="bg-[#064e3b]/80 border border-[#10b981]/30 text-[#10b981] text-[7px] font-black px-2 py-0.5 rounded shadow-[0_0_8px_rgba(16,185,129,0.15)] uppercase tracking-wider">ONLINE</span>
+                <span className="bg-[#002f3d]/80 border border-[#00f5ff]/30 text-[#00f5ff] text-[7px] font-black px-2 py-0.5 rounded shadow-[0_0_8px_rgba(0,245,255,0.15)] uppercase tracking-wider flex items-center gap-1">
+                  <span className="w-1 h-1 rounded-full bg-[#00f5ff] animate-pulse" />
+                  MQTT CONNECTED
+                </span>
               </div>
               <span className="text-[9px] text-gray-500 font-bold uppercase tracking-wider block mt-0.5">Main Substation • Zone A</span>
             </div>
@@ -115,97 +119,96 @@ const HeroScadaVisual = () => {
             </div>
           </div>
 
-          {/* Grid Layout (3 Columns) */}
+          {/* Grid Layout (2 Columns to match Image Three) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1 items-stretch mb-3">
             
-            {/* Column 1: Health Circular Progress & 3D View */}
-            <div className="lg:col-span-6 bg-[#0c1222]/80 border border-white/5 rounded-xl p-3 flex flex-col justify-between relative overflow-hidden">
+            {/* Column 1: Health Circular Progress & 3D View (lg:col-span-7) */}
+            <div className="lg:col-span-7 bg-[#0c1222]/80 border border-white/5 rounded-xl p-3 flex flex-col justify-between relative overflow-hidden">
               <div className="absolute inset-0 bg-grid opacity-[0.02] pointer-events-none" />
               
-              <div className="flex flex-row items-center justify-between h-full w-full relative z-10 gap-2">
-                {/* Health Index radial */}
-                <div className="flex flex-col items-start justify-center pl-1 flex-shrink-0">
-                  <span className="text-[8px] font-extrabold text-gray-500 tracking-widest uppercase">HEALTH INDEX</span>
-                  <div className="w-24 h-24 sm:w-26 sm:h-26 relative flex items-center justify-center mt-2">
-                    <svg className="w-full h-full transform -rotate-90">
-                      <circle cx="48" cy="48" r="40" className="stroke-white/5 fill-none" strokeWidth="4" />
-                      <circle 
-                        cx="48" 
-                        cy="48" 
-                        r="40" 
-                        className="stroke-cyan-400 fill-none" 
-                        strokeWidth="4" 
-                        strokeDasharray="251" 
-                        strokeDashoffset={251 - (251 * metrics.health) / 100}
-                        strokeLinecap="round"
-                        style={{ filter: 'drop-shadow(0 0 3px rgba(34, 211, 238, 0.4))' }}
-                      />
-                    </svg>
-                    <div className="absolute flex flex-col items-center justify-center">
-                      <span className="text-base font-black text-white tracking-tight">{metrics.health}%</span>
-                      <span className="text-[8px] text-[#10b981] font-black tracking-widest mt-0.5 uppercase">Excellent</span>
-                    </div>
+              {/* Circular Health Index gauge in top left */}
+              <div className="flex flex-col items-start justify-start relative z-10 w-full mb-1">
+                <span className="text-[8px] font-extrabold text-gray-500 tracking-widest uppercase">HEALTH INDEX</span>
+                <div className="w-28 h-28 relative flex items-center justify-center mt-1">
+                  <svg className="w-full h-full transform -rotate-90">
+                    <circle cx="56" cy="56" r="45" className="stroke-white/5 fill-none" strokeWidth="4" />
+                    <circle 
+                      cx="56" 
+                      cy="56" 
+                      r="45" 
+                      className="stroke-cyan-400 fill-none" 
+                      strokeWidth="4.5" 
+                      strokeDasharray="283" 
+                      strokeDashoffset={283 - (283 * metrics.health) / 100}
+                      strokeLinecap="round"
+                      style={{ filter: 'drop-shadow(0 0 3px rgba(34, 211, 238, 0.4))' }}
+                    />
+                  </svg>
+                  <div className="absolute flex flex-col items-center justify-center">
+                    <span className="text-xl font-black text-white tracking-tight">{metrics.health}%</span>
+                    <span className="text-[9px] text-[#10b981] font-black tracking-widest mt-0.5 uppercase">Excellent</span>
                   </div>
                 </div>
-                
-                {/* 3D Render Canvas */}
-                <div className="flex-1 h-full min-h-[160px] relative">
-                  <Transformer3D />
-                </div>
+              </div>
+              
+              {/* 3D Render Canvas below circular gauge */}
+              <div className="w-full h-[220px] relative mt-1 z-10 flex-1">
+                <Transformer3D />
               </div>
             </div>
 
-            {/* Column 2: Telemetry Stack (4 cards) */}
-            <div className="lg:col-span-3 flex flex-col gap-2 justify-between">
+            {/* Column 2: Telemetry Stack & Active Alerts (lg:col-span-5) */}
+            <div className="lg:col-span-5 flex flex-col gap-2.5 justify-between">
               
-              {/* Temperature Card */}
-              <div className="bg-[#0c1222]/80 border border-white/5 rounded-xl p-2 flex items-center justify-between flex-1 min-h-[42px]">
-                <div className="text-left pl-1">
-                  <span className="text-[7px] text-gray-500 uppercase tracking-wider font-bold">Temperature</span>
-                  <span className="text-[10px] font-extrabold text-gray-100 block mt-0.5 font-mono">{metrics.temperature} °C</span>
+              {/* Telemetry Stack (4 cards) */}
+              <div className="flex flex-col gap-2">
+                {/* Temperature Card */}
+                <div className="bg-[#0c1222]/80 border border-white/5 rounded-xl p-2 flex items-center justify-between min-h-[40px]">
+                  <div className="text-left pl-1">
+                    <span className="text-[7px] text-gray-500 uppercase tracking-wider font-bold">Temperature</span>
+                    <span className="text-[10px] font-extrabold text-gray-100 block mt-0.5 font-mono">{metrics.temperature} °C</span>
+                  </div>
+                  <svg className="w-12 h-4 text-cyan-400/90 pr-1 flex-shrink-0" viewBox="0 0 40 15">
+                    <path d="M0,10 L8,6 L16,11 L24,4 L32,9 L40,5" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
+                  </svg>
                 </div>
-                <svg className="w-12 h-5 text-cyan-400/90 pr-1 flex-shrink-0" viewBox="0 0 40 15">
-                  <path d="M0,10 L8,6 L16,11 L24,4 L32,9 L40,5" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
-                </svg>
+
+                {/* Voltage Card */}
+                <div className="bg-[#0c1222]/80 border border-white/5 rounded-xl p-2 flex items-center justify-between min-h-[40px]">
+                  <div className="text-left pl-1">
+                    <span className="text-[7px] text-gray-500 uppercase tracking-wider font-bold">Voltage</span>
+                    <span className="text-[10px] font-extrabold text-gray-100 block mt-0.5 font-mono">{metrics.voltage} kV</span>
+                  </div>
+                  <svg className="w-12 h-4 text-cyan-400/90 pr-1 flex-shrink-0" viewBox="0 0 40 15">
+                    <path d="M0,8 L8,11 L16,4 L24,10 L32,6 L40,8" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
+                  </svg>
+                </div>
+
+                {/* Load Card */}
+                <div className="bg-[#0c1222]/80 border border-white/5 rounded-xl p-2 flex items-center justify-between min-h-[40px]">
+                  <div className="text-left pl-1">
+                    <span className="text-[7px] text-gray-500 uppercase tracking-wider font-bold">Load</span>
+                    <span className="text-[10px] font-extrabold text-gray-100 block mt-0.5 font-mono">{metrics.load}%</span>
+                  </div>
+                  <svg className="w-12 h-4 text-cyan-400/90 pr-1 flex-shrink-0" viewBox="0 0 40 15">
+                    <path d="M0,12 L8,7 L16,9 L24,5 L32,10 L40,7" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
+                  </svg>
+                </div>
+
+                {/* Oil Level Card */}
+                <div className="bg-[#0c1222]/80 border border-white/5 rounded-xl p-2 flex items-center justify-between min-h-[40px]">
+                  <div className="text-left pl-1">
+                    <span className="text-[7px] text-gray-500 uppercase tracking-wider font-bold">Oil Level</span>
+                    <span className="text-[10px] font-extrabold text-[#10b981] block mt-0.5 font-sans">NORMAL</span>
+                  </div>
+                  <svg className="w-12 h-4 text-[#10b981]/90 pr-1 flex-shrink-0" viewBox="0 0 40 15">
+                    <path d="M0,7 L10,7 L20,7 L30,7 L40,7" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                  </svg>
+                </div>
               </div>
 
-              {/* Voltage Card */}
-              <div className="bg-[#0c1222]/80 border border-white/5 rounded-xl p-2 flex items-center justify-between flex-1 min-h-[42px]">
-                <div className="text-left pl-1">
-                  <span className="text-[7px] text-gray-500 uppercase tracking-wider font-bold">Voltage</span>
-                  <span className="text-[10px] font-extrabold text-gray-100 block mt-0.5 font-mono">{metrics.voltage} kV</span>
-                </div>
-                <svg className="w-12 h-5 text-cyan-400/90 pr-1 flex-shrink-0" viewBox="0 0 40 15">
-                  <path d="M0,8 L8,11 L16,4 L24,10 L32,6 L40,8" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
-                </svg>
-              </div>
-
-              {/* Load Card */}
-              <div className="bg-[#0c1222]/80 border border-white/5 rounded-xl p-2 flex items-center justify-between flex-1 min-h-[42px]">
-                <div className="text-left pl-1">
-                  <span className="text-[7px] text-gray-500 uppercase tracking-wider font-bold">Load</span>
-                  <span className="text-[10px] font-extrabold text-gray-100 block mt-0.5 font-mono">{metrics.load}%</span>
-                </div>
-                <svg className="w-12 h-5 text-cyan-400/90 pr-1 flex-shrink-0" viewBox="0 0 40 15">
-                  <path d="M0,12 L8,7 L16,9 L24,5 L32,10 L40,7" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
-                </svg>
-              </div>
-
-              {/* Oil Level Card */}
-              <div className="bg-[#0c1222]/80 border border-white/5 rounded-xl p-2 flex items-center justify-between flex-1 min-h-[42px]">
-                <div className="text-left pl-1">
-                  <span className="text-[7px] text-gray-500 uppercase tracking-wider font-bold">Oil Level</span>
-                  <span className="text-[10px] font-extrabold text-[#10b981] block mt-0.5 font-sans">正常</span>
-                </div>
-              </div>
-
-            </div>
-
-            {/* Column 3: Active Alerts & Map Location */}
-            <div className="lg:col-span-3 flex flex-col gap-2 justify-between">
-              
-              {/* Active Alerts Card */}
-              <div className="bg-[#0c1222]/80 border border-white/5 rounded-xl p-2.5 flex flex-col justify-between flex-[1.4] min-h-[105px]">
+              {/* Active Alerts Card (stacked on bottom of right column) */}
+              <div className="bg-[#0c1222]/80 border border-white/5 rounded-xl p-2.5 flex flex-col justify-between flex-1 min-h-[105px]">
                 <div className="flex justify-between items-center">
                   <span className="text-[7px] text-gray-500 uppercase tracking-wider font-bold">ACTIVE ALERTS</span>
                   <span className="bg-red-500/10 border border-red-500/30 text-red-500 text-[7px] font-black rounded-full px-1.5 py-0.5 flex items-center gap-1">
@@ -217,7 +220,7 @@ const HeroScadaVisual = () => {
                   <div className="flex items-center justify-between bg-red-500/5 border border-red-500/10 rounded px-1.5 py-1">
                     <div className="flex items-center gap-1">
                       <AlertTriangle className="text-red-500 flex-shrink-0" size={9} />
-                      <span className="text-[7px] font-bold text-red-400 uppercase tracking-wider">High Temp</span>
+                      <span className="text-[7px] font-bold text-red-400 uppercase tracking-wider">High Temperature</span>
                     </div>
                     <span className="text-[6px] text-gray-500">10:23 AM</span>
                   </div>
@@ -225,9 +228,17 @@ const HeroScadaVisual = () => {
                   <div className="flex items-center justify-between bg-orange-500/5 border border-orange-500/10 rounded px-1.5 py-1">
                     <div className="flex items-center gap-1">
                       <AlertTriangle className="text-orange-500 flex-shrink-0" size={9} />
-                      <span className="text-[7px] font-bold text-orange-400 uppercase tracking-wider">Gas Level</span>
+                      <span className="text-[7px] font-bold text-orange-400 uppercase tracking-wider">Gas Level Warning</span>
                     </div>
                     <span className="text-[6px] text-gray-500">10:21 AM</span>
+                  </div>
+
+                  <div className="flex items-center justify-between bg-blue-500/5 border border-blue-500/10 rounded px-1.5 py-1">
+                    <div className="flex items-center gap-1">
+                      <Cpu className="text-blue-500 flex-shrink-0" size={9} />
+                      <span className="text-[7px] font-bold text-blue-400 uppercase tracking-wider">Load Fluctuation</span>
+                    </div>
+                    <span className="text-[6px] text-gray-500">10:18 AM</span>
                   </div>
                 </div>
 
@@ -236,34 +247,11 @@ const HeroScadaVisual = () => {
                 </div>
               </div>
 
-              {/* Location Map Card */}
-              <div className="bg-[#0c1222]/80 border border-white/5 rounded-xl relative overflow-hidden flex-[1.2] min-h-[85px]">
-                <span className="text-[7px] text-gray-500 uppercase tracking-wider font-bold absolute top-2.5 left-2.5 z-20">LOCATION</span>
-                
-                {/* Stylized vector map backdrop */}
-                <div className="absolute inset-0 bg-[#080d19] z-0 opacity-40">
-                  <svg className="w-full h-full text-cyan-500/20" viewBox="0 0 100 60" preserveAspectRatio="none">
-                    <path d="M10,10 L30,25 L50,15 L70,35 L90,20" fill="none" stroke="currentColor" strokeWidth="0.5" />
-                    <path d="M20,50 L40,35 L60,45 L80,25 L95,40" fill="none" stroke="currentColor" strokeWidth="0.5" />
-                    <path d="M5,30 L95,30" fill="none" stroke="currentColor" strokeWidth="0.3" strokeDasharray="1,1" />
-                    <line x1="50" y1="0" x2="50" y2="60" stroke="currentColor" strokeWidth="0.3" strokeDasharray="1,1" />
-                    <circle cx="50" cy="30" r="1.5" fill="#00f5ff" />
-                    <circle cx="50" cy="30" r="4" fill="none" stroke="#00f5ff" strokeWidth="0.5" className="animate-ping" style={{ transformOrigin: '50px 30px' }} />
-                  </svg>
-                </div>
-
-                <div className="absolute bottom-2 left-2 right-2 bg-[#05070c]/85 border border-white/5 rounded p-1.5 z-10 text-left">
-                  <div className="text-[7px] font-bold text-gray-200 uppercase tracking-wider">Main Substation</div>
-                  <div className="text-[5.5px] text-gray-500 uppercase tracking-widest mt-0.5">Zone A</div>
-                </div>
-              </div>
-
             </div>
-
           </div>
 
           {/* Bottom Row of metrics */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-2 border-t border-[#151c2e] pt-3 mt-1">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 border-t border-[#151c2e] pt-3 mt-1">
             
             {/* Power Factor */}
             <div className="text-left pl-1">
@@ -288,18 +276,12 @@ const HeroScadaVisual = () => {
               <span className="text-[10px] font-extrabold text-gray-200 block mt-0.5 font-mono">1,245 kWh</span>
             </div>
 
-            {/* Total Assets */}
-            <div className="text-left">
-              <span className="text-[7px] text-gray-500 uppercase tracking-wider block font-bold">TOTAL ASSETS</span>
-              <span className="text-[10px] font-extrabold text-gray-200 block mt-0.5 font-mono">12</span>
-            </div>
-
             {/* Operational Status */}
-            <div className="text-left pr-1 col-span-2 md:col-span-1">
+            <div className="text-left pr-1">
               <span className="text-[7px] text-gray-500 uppercase tracking-wider block font-bold">STATUS</span>
               <div className="flex items-center gap-1 mt-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] shadow-[0_0_6px_#10b981] animate-pulse" />
-                <span className="text-[7px] text-[#10b981] font-black uppercase tracking-wider">Normal</span>
+                <span className="text-[7px] text-[#10b981] font-black uppercase tracking-wider">All Systems Normal</span>
               </div>
             </div>
 

@@ -16,13 +16,29 @@ class TransformerService {
     });
   }
 
-  async processTelemetry({ region, substation, transformerCode, payload, timestamp }) {
+  async processTelemetry({ region, substation, transformerCode, payload, timestamp, deviceId }) {
     try {
       // 1. Find Transformer by Code/ID
       // The old schema uses transformer_id, the new uses transformerCode. We must support whichever is active.
       let transformer = await Transformer.findOne({ 
         $or: [ { transformer_id: transformerCode }, { transformerCode: transformerCode } ] 
       });
+      
+      // Strict verification: Ensure there is a registered active/provisioned device assigned to this transformer
+      const Device = require('../../models/Device');
+      let device = null;
+      if (deviceId) {
+        device = await Device.findOne({ deviceId });
+      } else if (transformer) {
+        device = await Device.findOne({ assignedTransformer: transformer.transformer_id || transformer.transformerCode });
+      } else {
+        device = await Device.findOne({ assignedTransformer: transformerCode });
+      }
+
+      if (!device || !['ACTIVE', 'SIMULATION', 'OFFLINE', 'FAULT'].includes(device.activationStatus)) {
+        console.warn(`[Digital Twin] Dropping telemetry for ${transformerCode}: No active/provisioned device registered.`);
+        return;
+      }
       
       if (!transformer) {
         console.warn(`[Digital Twin] Telemetry received for unknown transformer: ${transformerCode}. Auto-registering...`);
